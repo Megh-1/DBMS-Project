@@ -7,7 +7,8 @@ echo "🚀 Setting up PS Portal..."
 # Backend setup
 echo "📦 Setting up backend..."
 cd server
-cp .env.example .env
+cp .env.example .env 2>/dev/null || true
+[ ! -f .env ] && cp .env.example .env
 echo "⚠️  Please edit server/.env with your MySQL credentials"
 
 npm install

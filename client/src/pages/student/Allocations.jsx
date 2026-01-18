@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { studentAPI } from '../../api/axios';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function StudentAllocations() {
     const [allocations, setAllocations] = useState([]);
@@ -23,7 +24,7 @@ function StudentAllocations() {
         ACTIVE: 'badge-success', COMPLETED: 'badge-primary', WITHDRAWN: 'badge-error'
     }[status] || 'badge-primary');
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

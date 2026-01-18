@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { adminAPI } from '../../api/axios';
 import { Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function Timelines() {
     const [timelines, setTimelines] = useState([]);
@@ -20,7 +21,7 @@ function Timelines() {
         try { await adminAPI.createTimeline(form); toast.success('Timeline created'); setShowModal(false); fetchTimelines(); } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

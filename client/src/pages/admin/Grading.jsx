@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { adminAPI } from '../../api/axios';
 import { Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function GradingManagement() {
     const [pendingGrades, setPendingGrades] = useState([]);
@@ -33,7 +34,7 @@ function GradingManagement() {
         } catch { toast.error('Failed to publish'); }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

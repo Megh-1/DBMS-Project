@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { stationAPI } from '../../api/axios';
 import { CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function StationStudents() {
     const [students, setStudents] = useState([]);
@@ -42,7 +43,7 @@ function StationStudents() {
 
     const getStatusBadge = (status) => ({ ACTIVE: 'badge-success', COMPLETED: 'badge-primary', WITHDRAWN: 'badge-error' }[status] || 'badge-primary');
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

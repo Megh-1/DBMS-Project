@@ -107,78 +107,22 @@ function Register() {
                         </div>
 
                         {formData.role === 'STUDENT' && (
-                            <>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                                    <div className="form-group">
-                                        <label className="form-label">Roll Number</label>
-                                        <input
-                                            name="rollNumber"
-                                            type="text"
-                                            className="form-input"
-                                            value={formData.rollNumber}
-                                            onChange={handleChange}
-                                            required
-                                        />
-                                    </div>
-                                    <div className="form-group">
-                                        <label className="form-label">Department</label>
-                                        <input
-                                            name="department"
-                                            type="text"
-                                            className="form-input"
-                                            value={formData.department}
-                                            onChange={handleChange}
-                                            required
-                                        />
-                                    </div>
-                                </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-                                    <div className="form-group">
-                                        <label className="form-label">CGPA</label>
-                                        <input
-                                            name="cgpa"
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            max="10"
-                                            className="form-input"
-                                            value={formData.cgpa}
-                                            onChange={handleChange}
-                                            required
-                                        />
-                                    </div>
-                                    <div className="form-group">
-                                        <label className="form-label">Semester</label>
-                                        <input
-                                            name="semester"
-                                            type="number"
-                                            min="1"
-                                            max="8"
-                                            className="form-input"
-                                            value={formData.semester}
-                                            onChange={handleChange}
-                                            required
-                                        />
-                                    </div>
-                                    <div className="form-group">
-                                        <label className="form-label">Year</label>
-                                        <input
-                                            name="yearOfStudy"
-                                            type="number"
-                                            min="1"
-                                            max="4"
-                                            className="form-input"
-                                            value={formData.yearOfStudy}
-                                            onChange={handleChange}
-                                            required
-                                        />
-                                    </div>
-                                </div>
-                            </>
+                            <div className="form-group role-fields">
+                                <label className="form-label">Student ID</label>
+                                <input
+                                    name="rollNumber"
+                                    type="text"
+                                    className="form-input"
+                                    value={formData.rollNumber}
+                                    onChange={handleChange}
+                                    placeholder="e.g., 2021A7PS0123G"
+                                    required
+                                />
+                            </div>
                         )}
 
                         {formData.role === 'FACULTY' && (
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                            <div className="role-fields" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                                 <div className="form-group">
                                     <label className="form-label">Employee ID</label>
                                     <input
@@ -205,7 +149,7 @@ function Register() {
                         )}
 
                         {formData.role === 'STATION_MENTOR' && (
-                            <>
+                            <div className="role-fields">
                                 <div className="form-group">
                                     <label className="form-label">Station/Company Name</label>
                                     <input
@@ -255,7 +199,7 @@ function Register() {
                                         required
                                     />
                                 </div>
-                            </>
+                            </div>
                         )}
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { adminAPI } from '../../api/axios';
 import { Users, Building2, GraduationCap, CalendarCheck, AlertTriangle, Activity } from 'lucide-react';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
 
 function AdminDashboard() {
@@ -21,7 +22,7 @@ function AdminDashboard() {
         }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
     const { stats, recentActivities } = data || {};
 
     return (

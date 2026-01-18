@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { adminAPI } from '../../api/axios';
 import { Play, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function Allocations() {
     const [allocations, setAllocations] = useState([]);
@@ -35,7 +36,7 @@ function Allocations() {
 
     const getStatusBadge = (status) => ({ ACTIVE: 'badge-success', COMPLETED: 'badge-primary', WITHDRAWN: 'badge-error' }[status] || 'badge-primary');
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { studentAPI } from '../../api/axios';
 import { Search, MapPin, DollarSign, Clock, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function Opportunities() {
     const [opportunities, setOpportunities] = useState([]);
@@ -67,7 +68,7 @@ function Opportunities() {
             </div>
 
             {loading ? (
-                <div className="loading-spinner"><div className="spinner"></div></div>
+                <SkeletonDashboard />
             ) : opportunities.length === 0 ? (
                 <div className="card"><div className="empty-state"><p>No opportunities found matching your criteria</p></div></div>
             ) : (

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { studentAPI } from '../../api/axios';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function StudentGrades() {
     const [grades, setGrades] = useState([]);
@@ -21,7 +22,7 @@ function StudentGrades() {
 
     const totalCredits = grades.reduce((sum, g) => sum + g.creditsEarned, 0);
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { adminAPI } from '../../api/axios';
 import { Download, BarChart3, PieChart, TrendingUp } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function Reports() {
     const [analytics, setAnalytics] = useState(null);
@@ -28,7 +29,7 @@ function Reports() {
         } catch { toast.error('Failed to generate'); }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

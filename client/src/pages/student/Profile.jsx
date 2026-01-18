@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { studentAPI } from '../../api/axios';
 import { User, Upload, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function StudentProfile() {
     const [profile, setProfile] = useState(null);
@@ -42,7 +43,7 @@ function StudentProfile() {
         }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

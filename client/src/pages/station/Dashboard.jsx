@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { stationAPI } from '../../api/axios';
 import { Briefcase, FileText, Users, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function StationDashboard() {
     const [data, setData] = useState(null);
@@ -21,7 +22,7 @@ function StationDashboard() {
         }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
     const { station, stats } = data || {};
 
     return (

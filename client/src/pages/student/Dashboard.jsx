@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { studentAPI } from '../../api/axios';
 import { Briefcase, FileText, Building2, Award, TrendingUp, Clock } from 'lucide-react';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 import toast from 'react-hot-toast';
 
 function StudentDashboard() {
@@ -24,7 +25,7 @@ function StudentDashboard() {
     };
 
     if (loading) {
-        return <div className="loading-spinner"><div className="spinner"></div></div>;
+        return <SkeletonDashboard />;
     }
 
     const { stats, allocations, grades } = data || {};

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { facultyAPI } from '../../api/axios';
 import { MapPin, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function FacultyStations() {
     const [stations, setStations] = useState([]);
@@ -20,7 +21,7 @@ function FacultyStations() {
         }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { stationAPI } from '../../api/axios';
 import { Plus, X, Trash2, Edit } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function StationOpportunities() {
     const [opportunities, setOpportunities] = useState([]);
@@ -45,7 +46,7 @@ function StationOpportunities() {
         }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

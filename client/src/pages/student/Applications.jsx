@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { studentAPI } from '../../api/axios';
 import { Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function Applications() {
     const [applications, setApplications] = useState([]);
@@ -36,7 +37,7 @@ function Applications() {
         REJECTED: 'badge-error', ALLOCATED: 'badge-success', WITHDRAWN: 'badge-error'
     }[status] || 'badge-primary');
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

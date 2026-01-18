@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { facultyAPI } from '../../api/axios';
 import { Building2, Users, ClipboardCheck, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function FacultyDashboard() {
     const [data, setData] = useState(null);
@@ -21,7 +22,7 @@ function FacultyDashboard() {
         }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     const { stats, recentReports } = data || {};
 

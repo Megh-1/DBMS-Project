@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { stationAPI } from '../../api/axios';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function StationProfile() {
     const [profile, setProfile] = useState(null);
@@ -19,7 +20,7 @@ function StationProfile() {
         }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
     const { station, mentor } = profile || {};
 
     return (

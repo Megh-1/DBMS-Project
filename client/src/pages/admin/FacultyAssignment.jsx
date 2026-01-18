@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { adminAPI } from '../../api/axios';
 import { Plus, X, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
 function FacultyAssignment() {
     const [faculty, setFaculty] = useState([]);
@@ -32,7 +33,7 @@ function FacultyAssignment() {
         try { await adminAPI.removeFacultyAssignment(id); toast.success('Removed'); fetchData(); } catch { toast.error('Failed'); }
     };
 
-    if (loading) return <div className="loading-spinner"><div className="spinner"></div></div>;
+    if (loading) return null;
 
     return (
         <div>

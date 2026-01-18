@@ -1,0 +1,443 @@
+// Prisma Schema for PS Portal - MySQL Database
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  STUDENT
+  FACULTY
+  STATION_MENTOR
+  ADMIN
+}
+
+enum StationType {
+  PS_STATION
+  COMPANY
+}
+
+enum OpportunityType {
+  PS1
+  PS2
+  SUMMER_INTERNSHIP
+}
+
+enum ApplicationStatus {
+  PENDING
+  SHORTLISTED
+  ACCEPTED
+  REJECTED
+  ALLOCATED
+  WITHDRAWN
+}
+
+enum AllocationStatus {
+  ACTIVE
+  COMPLETED
+  WITHDRAWN
+}
+
+enum EvaluationType {
+  MID_TERM
+  FINAL
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+enum TimelineType {
+  PS1
+  PS2
+  SUMMER
+}
+
+// ============================================
+// CORE TABLES
+// ============================================
+
+model User {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  passwordHash   String    @map("password_hash")
+  role           UserRole
+  isActive       Boolean   @default(true) @map("is_active")
+  emailVerified  Boolean   @default(false) @map("email_verified")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  student        Student?
+  faculty        Faculty?
+  stationMentor  StationMentor?
+  admin          Admin?
+  approvedStations Station[] @relation("ApprovedBy")
+  gradesGiven    Grade[]
+  auditLogs      AuditLog[]
+  notifications  Notification[]
+
+  @@map("users")
+}
+
+model Student {
+  id                String   @id @default(uuid())
+  userId            String   @unique @map("user_id")
+  name              String
+  rollNumber        String   @unique @map("roll_number")
+  department        String
+  branch            String
+  cgpa              Float
+  semester          Int
+  yearOfStudy       Int      @map("year_of_study")
+  resumeUrl         String?  @map("resume_url")
+  phone             String?
+  address           String?  @db.Text
+  eligibilityStatus Boolean  @default(true) @map("eligibility_status")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications     Application[]
+  allocations      Allocation[]
+
+  @@map("students")
+}
+
+model Faculty {
+  id             String   @id @default(uuid())
+  userId         String   @unique @map("user_id")
+  name           String
+  employeeId     String   @unique @map("employee_id")
+  department     String
+  designation    String
+  specialization String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user               User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stationAssignments FacultyStationAssignment[]
+  evaluations        Evaluation[]
+
+  @@map("faculty")
+}
+
+model Station {
+  id            String      @id @default(uuid())
+  name          String
+  type          StationType
+  industry      String?
+  location      String
+  description   String?     @db.Text
+  website       String?
+  contactEmail  String      @map("contact_email")
+  contactPhone  String?     @map("contact_phone")
+  isApproved    Boolean     @default(false) @map("is_approved")
+  approvedById  String?     @map("approved_by_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  approvedBy         User?                     @relation("ApprovedBy", fields: [approvedById], references: [id])
+  mentors            StationMentor[]
+  opportunities      Opportunity[]
+  facultyAssignments FacultyStationAssignment[]
+  allocations        Allocation[]
+  feedback           StationFeedback[]
+
+  @@map("stations")
+}
+
+model StationMentor {
+  id          String   @id @default(uuid())
+  userId      String   @unique @map("user_id")
+  stationId   String   @map("station_id")
+  name        String
+  designation String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  station Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  @@map("station_mentors")
+}
+
+model Admin {
+  id        String   @id @default(uuid())
+  userId    String   @unique @map("user_id")
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admins")
+}
+
+// ============================================
+// OPPORTUNITY & APPLICATION TABLES
+// ============================================
+
+model AcademicTimeline {
+  id               String       @id @default(uuid())
+  name             String
+  type             TimelineType
+  academicYear     String       @map("academic_year")
+  applicationStart DateTime     @map("application_start")
+  applicationEnd   DateTime     @map("application_end")
+  allocationDate   DateTime     @map("allocation_date")
+  startDate        DateTime     @map("start_date")
+  endDate          DateTime     @map("end_date")
+  isActive         Boolean      @default(true) @map("is_active")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  opportunities Opportunity[]
+
+  @@map("academic_timelines")
+}
+
+model Opportunity {
+  id                  String          @id @default(uuid())
+  stationId           String          @map("station_id")
+  timelineId          String          @map("timeline_id")
+  title               String
+  description         String?         @db.Text
+  type                OpportunityType
+  slotsAvailable      Int             @map("slots_available")
+  minCgpa             Float           @default(0) @map("min_cgpa")
+  requiredSkills      String?         @map("required_skills") @db.Text
+  stipend             Int?
+  durationWeeks       Int             @map("duration_weeks")
+  applicationDeadline DateTime        @map("application_deadline")
+  isActive            Boolean         @default(true) @map("is_active")
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  station      Station          @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  timeline     AcademicTimeline @relation(fields: [timelineId], references: [id])
+  applications Application[]
+  allocations  Allocation[]
+
+  @@map("opportunities")
+}
+
+model Application {
+  id              String            @id @default(uuid())
+  studentId       String            @map("student_id")
+  opportunityId   String            @map("opportunity_id")
+  preferenceOrder Int               @map("preference_order")
+  status          ApplicationStatus @default(PENDING)
+  appliedAt       DateTime          @default(now()) @map("applied_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, opportunityId])
+  @@map("applications")
+}
+
+// ============================================
+// ALLOCATION & PROGRESS TABLES
+// ============================================
+
+model Allocation {
+  id            String           @id @default(uuid())
+  studentId     String           @map("student_id")
+  opportunityId String           @map("opportunity_id")
+  stationId     String           @map("station_id")
+  type          OpportunityType
+  status        AllocationStatus @default(ACTIVE)
+  startDate     DateTime?        @map("start_date")
+  endDate       DateTime?        @map("end_date")
+  allocatedAt   DateTime         @default(now()) @map("allocated_at")
+  updatedAt     DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  student         Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  opportunity     Opportunity       @relation(fields: [opportunityId], references: [id])
+  station         Station           @relation(fields: [stationId], references: [id])
+  progressReports ProgressReport[]
+  evaluations     Evaluation[]
+  grade           Grade?
+  stationFeedback StationFeedback[]
+
+  @@unique([studentId, opportunityId])
+  @@map("allocations")
+}
+
+model ProgressReport {
+  id            String   @id @default(uuid())
+  allocationId  String   @map("allocation_id")
+  weekNumber    Int      @map("week_number")
+  reportContent String   @map("report_content") @db.Text
+  fileUrl       String?  @map("file_url")
+  submittedAt   DateTime @default(now()) @map("submitted_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  allocation Allocation @relation(fields: [allocationId], references: [id], onDelete: Cascade)
+
+  @@unique([allocationId, weekNumber])
+  @@map("progress_reports")
+}
+
+model FacultyStationAssignment {
+  id         String   @id @default(uuid())
+  facultyId  String   @map("faculty_id")
+  stationId  String   @map("station_id")
+  assignedAt DateTime @default(now()) @map("assigned_at")
+
+  // Relations
+  faculty Faculty @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  station Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  @@unique([facultyId, stationId])
+  @@map("faculty_station_assignments")
+}
+
+// ============================================
+// EVALUATION & GRADING TABLES
+// ============================================
+
+model Evaluation {
+  id                   String         @id @default(uuid())
+  allocationId         String         @map("allocation_id")
+  facultyId            String         @map("faculty_id")
+  evaluationType       EvaluationType @map("evaluation_type")
+  technicalScore       Float          @map("technical_score")
+  communicationScore   Float          @map("communication_score")
+  professionalismScore Float          @map("professionalism_score")
+  overallScore         Float          @map("overall_score")
+  comments             String?        @db.Text
+  evaluatedAt          DateTime       @default(now()) @map("evaluated_at")
+  updatedAt            DateTime       @updatedAt @map("updated_at")
+
+  // Relations
+  allocation Allocation @relation(fields: [allocationId], references: [id], onDelete: Cascade)
+  faculty    Faculty    @relation(fields: [facultyId], references: [id])
+
+  @@unique([allocationId, evaluationType])
+  @@map("evaluations")
+}
+
+model StationFeedback {
+  id                  String   @id @default(uuid())
+  allocationId        String   @map("allocation_id")
+  stationId           String   @map("station_id")
+  attendanceConfirmed Boolean  @default(false) @map("attendance_confirmed")
+  performanceRating   Int?     @map("performance_rating")
+  technicalSkills     Int?     @map("technical_skills")
+  softSkills          Int?     @map("soft_skills")
+  comments            String?  @db.Text
+  completionConfirmed Boolean  @default(false) @map("completion_confirmed")
+  submittedAt         DateTime @default(now()) @map("submitted_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  allocation Allocation @relation(fields: [allocationId], references: [id], onDelete: Cascade)
+  station    Station    @relation(fields: [stationId], references: [id])
+
+  @@unique([allocationId, stationId])
+  @@map("station_feedback")
+}
+
+model Grade {
+  id            String   @id @default(uuid())
+  allocationId  String   @unique @map("allocation_id")
+  letterGrade   String   @map("letter_grade")
+  gradePoints   Float    @map("grade_points")
+  creditsEarned Float    @map("credits_earned")
+  gradedById    String   @map("graded_by_id")
+  isPublished   Boolean  @default(false) @map("is_published")
+  gradedAt      DateTime @default(now()) @map("graded_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  allocation Allocation @relation(fields: [allocationId], references: [id], onDelete: Cascade)
+  gradedBy   User       @relation(fields: [gradedById], references: [id])
+
+  @@map("grades")
+}
+
+// ============================================
+// SYSTEM TABLES
+// ============================================
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  oldValues  Json?    @map("old_values")
+  newValues  Json?    @map("new_values")
+  ipAddress  String?  @map("ip_address")
+  timestamp  DateTime @default(now())
+
+  // Relations
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  title     String
+  message   String           @db.Text
+  type      NotificationType @default(INFO)
+  isRead    Boolean          @default(false) @map("is_read")
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model GradingScheme {
+  id           String   @id @default(uuid())
+  name         String
+  minScore     Float    @map("min_score")
+  maxScore     Float    @map("max_score")
+  letterGrade  String   @map("letter_grade")
+  gradePoints  Float    @map("grade_points")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("grading_schemes")
+}
+
+model CreditRule {
+  id          String          @id @default(uuid())
+  type        OpportunityType
+  credits     Float
+  minDuration Int             @map("min_duration")
+  isActive    Boolean         @default(true) @map("is_active")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  @@map("credit_rules")
+}

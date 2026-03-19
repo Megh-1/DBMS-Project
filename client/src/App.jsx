@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 
+import Welcome from './pages/Welcome';
+
 // Auth Pages
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
@@ -39,6 +41,37 @@ import Reports from './pages/admin/Reports';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import Layout from './components/layout/Layout';
 
+function getRoleRedirect(role) {
+    const redirects = {
+        STUDENT: '/student',
+        FACULTY: '/faculty',
+        STATION_MENTOR: '/station',
+        ADMIN: '/admin',
+    };
+
+    return redirects[role] || '/';
+}
+
+function HomeRoute() {
+    const { isAuthenticated, user } = useAuth();
+
+    if (isAuthenticated) {
+        return <Navigate to={getRoleRedirect(user?.role)} replace />;
+    }
+
+    return <Welcome />;
+}
+
+function PublicOnlyRoute({ children }) {
+    const { isAuthenticated, user } = useAuth();
+
+    if (isAuthenticated) {
+        return <Navigate to={getRoleRedirect(user?.role)} replace />;
+    }
+
+    return children;
+}
+
 function App() {
     const { loading } = useAuth();
 
@@ -53,8 +86,9 @@ function App() {
     return (
         <Routes>
             {/* Public Routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/" element={<HomeRoute />} />
+            <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
+            <Route path="/register" element={<PublicOnlyRoute><Register /></PublicOnlyRoute>} />
 
             {/* Student Routes */}
             <Route path="/student" element={<ProtectedRoute roles={['STUDENT']}><Layout /></ProtectedRoute>}>
@@ -95,8 +129,7 @@ function App() {
             </Route>
 
             {/* Redirects */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            <Route path="*" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
     );
 }

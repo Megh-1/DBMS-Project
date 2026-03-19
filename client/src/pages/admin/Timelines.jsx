@@ -58,16 +58,16 @@ function Timelines() {
                         <form onSubmit={handleSubmit}>
                             <div className="modal-body">
                                 <div className="form-group"><label className="form-label">Name</label><input className="form-input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="PS-1 Semester Spring 2026" required /></div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-md)' }}>
                                     <div className="form-group"><label className="form-label">Type</label><select className="form-select" value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option value="PS1">PS-1</option><option value="PS2">PS-2</option><option value="SUMMER">Summer</option></select></div>
                                     <div className="form-group"><label className="form-label">Academic Year</label><input className="form-input" value={form.academicYear} onChange={e => setForm({ ...form, academicYear: e.target.value })} required /></div>
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-md)' }}>
                                     <div className="form-group"><label className="form-label">Application Start</label><input type="date" className="form-input" value={form.applicationStart} onChange={e => setForm({ ...form, applicationStart: e.target.value })} required /></div>
                                     <div className="form-group"><label className="form-label">Application End</label><input type="date" className="form-input" value={form.applicationEnd} onChange={e => setForm({ ...form, applicationEnd: e.target.value })} required /></div>
                                 </div>
                                 <div className="form-group"><label className="form-label">Allocation Date</label><input type="date" className="form-input" value={form.allocationDate} onChange={e => setForm({ ...form, allocationDate: e.target.value })} required /></div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-md)' }}>
                                     <div className="form-group"><label className="form-label">Program Start</label><input type="date" className="form-input" value={form.startDate} onChange={e => setForm({ ...form, startDate: e.target.value })} required /></div>
                                     <div className="form-group"><label className="form-label">Program End</label><input type="date" className="form-input" value={form.endDate} onChange={e => setForm({ ...form, endDate: e.target.value })} required /></div>
                                 </div>

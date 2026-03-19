@@ -87,7 +87,7 @@ function Evaluations() {
                                         <option value="FINAL">Final</option>
                                     </select>
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-md)' }}>
                                     <div className="form-group"><label className="form-label">Technical ({form.technicalScore})</label><input type="range" min="0" max="100" value={form.technicalScore} onChange={e => setForm({ ...form, technicalScore: parseInt(e.target.value) })} /></div>
                                     <div className="form-group"><label className="form-label">Communication ({form.communicationScore})</label><input type="range" min="0" max="100" value={form.communicationScore} onChange={e => setForm({ ...form, communicationScore: parseInt(e.target.value) })} /></div>
                                     <div className="form-group"><label className="form-label">Professionalism ({form.professionalismScore})</label><input type="range" min="0" max="100" value={form.professionalismScore} onChange={e => setForm({ ...form, professionalismScore: parseInt(e.target.value) })} /></div>

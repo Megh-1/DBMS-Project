@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { studentAPI } from '../../api/axios';
 import toast from 'react-hot-toast';
 import { SkeletonDashboard } from '../../components/ui/Skeleton';
+import AnimatedNumber from '../../components/ui/AnimatedNumber';
 
 function StudentGrades() {
     const [grades, setGrades] = useState([]);
@@ -31,9 +32,9 @@ function StudentGrades() {
                 <p>View your PS grades and earned credits</p>
             </div>
 
-            <div className="stat-card mb-lg" style={{ maxWidth: 300 }}>
+            <div className="stat-card stat-card-dark mb-lg" style={{ maxWidth: 320 }}>
                 <div className="stat-content" style={{ textAlign: 'center' }}>
-                    <div className="stat-value">{totalCredits}</div>
+                    <div className="stat-value"><AnimatedNumber value={totalCredits} /></div>
                     <div className="stat-label">Total Credits Earned</div>
                 </div>
             </div>

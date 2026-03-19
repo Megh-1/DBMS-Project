@@ -40,7 +40,7 @@ function GradingManagement() {
         <div>
             <div className="page-header"><h1>Grading Management</h1><p>Review and publish student grades</p></div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-lg)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-lg)' }}>
                 <div className="card">
                     <h3 className="mb-md">Grading Scheme</h3>
                     <div className="table-container">

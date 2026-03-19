@@ -16,9 +16,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
                     toastOptions={{
                         duration: 4000,
                         style: {
-                            background: 'var(--color-surface)',
+                            background: 'rgba(12, 17, 29, 0.92)',
                             color: 'var(--color-text)',
                             border: '1px solid var(--color-border)',
+                            boxShadow: 'var(--shadow-lg)',
+                            borderRadius: '18px',
+                            backdropFilter: 'blur(18px)',
                         },
                     }}
                 />

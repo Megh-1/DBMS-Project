@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'motion/react';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
+import RightPanel from './RightPanel';
+import { AnimatedPage } from '../ui/Motion';
 
 function Layout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -15,10 +18,15 @@ function Layout() {
             />
             <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
             <main className="main-content">
-                <Navbar onMenuClick={() => setSidebarOpen(true)} />
-                <div key={location.pathname} className="page-content">
-                    <Outlet />
+                <div className="main-shell">
+                    <Navbar onMenuClick={() => setSidebarOpen(true)} />
+                    <AnimatePresence mode="wait">
+                        <AnimatedPage key={location.pathname} className="page-content">
+                            <Outlet />
+                        </AnimatedPage>
+                    </AnimatePresence>
                 </div>
+                <RightPanel />
             </main>
         </div>
     );

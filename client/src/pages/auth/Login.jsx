@@ -1,8 +1,24 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+    ArrowRight,
+    BadgeCheck,
+    Eye,
+    EyeOff,
+    GraduationCap,
+    ShieldCheck,
+    Sparkles,
+    Workflow,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { Eye, EyeOff, GraduationCap } from 'lucide-react';
+import { AnimatedPage, FadeUp } from '../../components/ui/Motion';
 import toast from 'react-hot-toast';
+
+const highlights = [
+    { icon: Workflow, title: 'One workflow', description: 'Applications, reviews, and allocations stay connected.' },
+    { icon: ShieldCheck, title: 'Role-aware access', description: 'Student, faculty, station, and admin surfaces stay distinct.' },
+    { icon: BadgeCheck, title: 'Operational clarity', description: 'Deadlines and next actions are always visible.' },
+];
 
 function Login() {
     const [email, setEmail] = useState('');
@@ -12,15 +28,14 @@ function Login() {
     const { login } = useAuth();
     const navigate = useNavigate();
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const handleSubmit = async (event) => {
+        event.preventDefault();
         setLoading(true);
 
         try {
             const user = await login(email, password);
-            toast.success('Welcome back!');
+            toast.success('Welcome back.');
 
-            // Redirect based on role
             const redirects = {
                 STUDENT: '/student',
                 FACULTY: '/faculty',
@@ -36,89 +51,119 @@ function Login() {
     };
 
     return (
-        <div className="auth-page">
-            <div className="auth-container">
-                <div className="auth-card">
-                    <div className="auth-logo">
-                        <GraduationCap size={48} style={{ color: 'var(--color-primary)' }} />
-                        <h1>PS Portal</h1>
-                        <p>Practice School Management System</p>
+        <AnimatedPage className="auth-page">
+            <div className="auth-shell">
+                <FadeUp className="auth-showcase" delay={0.04}>
+                    <div className="auth-showcase-badge">
+                        <Sparkles size={14} />
+                        Modern practice school workspace
+                    </div>
+                    <h1>Sign in to the new PS Portal experience.</h1>
+                    <p>
+                        Dark theme, cleaner hierarchy, and a faster way to move through the academic
+                        and internship workflow.
+                    </p>
+
+                    <div className="auth-highlight-list">
+                        {highlights.map((item) => (
+                            <div key={item.title} className="auth-highlight-card">
+                                <span className="auth-highlight-icon">
+                                    <item.icon size={18} />
+                                </span>
+                                <div>
+                                    <strong>{item.title}</strong>
+                                    <p>{item.description}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="auth-demo-box">
+                        <div className="auth-demo-header">
+                            <GraduationCap size={16} />
+                            <span>Demo credentials</span>
+                        </div>
+                        <div className="auth-demo-grid">
+                            <span>Admin</span>
+                            <span>admin@college.edu / admin123</span>
+                            <span>Faculty</span>
+                            <span>faculty@college.edu / faculty123</span>
+                            <span>Student</span>
+                            <span>student@college.edu / student123</span>
+                        </div>
+                    </div>
+                </FadeUp>
+
+                <FadeUp className="auth-panel" delay={0.1}>
+                    <div className="auth-panel-top">
+                        <div className="auth-brand-block">
+                            <span className="auth-brand-mark">
+                                <GraduationCap size={18} />
+                            </span>
+                            <div>
+                                <strong>PS Portal</strong>
+                                <small>Dark operations console</small>
+                            </div>
+                        </div>
+                        <Link to="/" className="auth-back-link">Back to overview</Link>
+                    </div>
+
+                    <div className="auth-form-header">
+                        <h2>Sign In</h2>
+                        <p>Use your institutional account to continue into your role workspace.</p>
                     </div>
 
                     <form className="auth-form" onSubmit={handleSubmit}>
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="email">Email Address</label>
+                        <div className="auth-form-group">
+                            <label htmlFor="email">Email</label>
                             <input
                                 id="email"
                                 type="email"
                                 className="form-input"
                                 placeholder="you@college.edu"
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                onChange={(event) => setEmail(event.target.value)}
                                 required
                             />
                         </div>
 
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="password">Password</label>
-                            <div style={{ position: 'relative' }}>
+                        <div className="auth-form-group">
+                            <label htmlFor="password">Password</label>
+                            <div className="auth-input-wrap">
                                 <input
                                     id="password"
                                     type={showPassword ? 'text' : 'password'}
                                     className="form-input"
-                                    placeholder="••••••••"
+                                    placeholder="Enter your password"
                                     value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
+                                    onChange={(event) => setPassword(event.target.value)}
                                     required
-                                    style={{ paddingRight: 40 }}
                                 />
                                 <button
                                     type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    style={{
-                                        position: 'absolute',
-                                        right: 12,
-                                        top: '50%',
-                                        transform: 'translateY(-50%)',
-                                        background: 'none',
-                                        border: 'none',
-                                        color: 'var(--color-text-muted)',
-                                        cursor: 'pointer',
-                                    }}
+                                    className="auth-toggle-pass"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                                 >
-                                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
                             </div>
                         </div>
 
-                        <button
-                            type="submit"
-                            className="btn btn-primary btn-lg w-full"
-                            disabled={loading}
-                        >
-                            {loading ? 'Signing in...' : 'Sign In'}
+                        <button type="submit" className="btn btn-primary auth-submit-btn" disabled={loading}>
+                            {loading ? 'Signing in...' : 'Sign in'}
+                            {!loading && <ArrowRight size={16} />}
                         </button>
                     </form>
 
                     <div className="auth-footer">
-                        <p>Don't have an account? <Link to="/register">Register</Link></p>
+                        <p>
+                            Don&apos;t have an account? <Link to="/register">Create one</Link>
+                        </p>
                     </div>
-
-                    <div style={{
-                        marginTop: 'var(--space-lg)',
-                        padding: 'var(--space-md)',
-                        background: 'var(--color-surface)',
-                        borderRadius: 'var(--radius-md)',
-                        fontSize: 'var(--font-size-xs)',
-                    }}>
-                        <p style={{ color: 'var(--color-text-muted)', marginBottom: 8 }}>Demo Credentials:</p>
-                        <p>Admin: admin@college.edu / admin123</p>
-                        <p>Faculty: faculty@college.edu / faculty123</p>
-                        <p>Student: student@college.edu / student123</p>
-                    </div>
-                </div>
+                </FadeUp>
             </div>
-        </div>
+        </AnimatedPage>
     );
 }
 

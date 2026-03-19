@@ -1,17 +1,58 @@
-import { useState, useEffect } from 'react';
-import { Menu, Bell, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Bell, CalendarRange, ChevronRight, Command, Menu, Search, Sparkles, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { notificationAPI } from '../../api/axios';
+import { useAuth } from '../../context/AuthContext';
+
+const segmentLabels = {
+    student: 'Student',
+    faculty: 'Faculty',
+    station: 'Station',
+    admin: 'Admin',
+    profile: 'Profile',
+    opportunities: 'Opportunities',
+    applications: 'Applications',
+    allocations: 'Allocations',
+    grades: 'Grades',
+    timelines: 'Timelines',
+    stations: 'Stations',
+    reports: 'Reports',
+    evaluations: 'Evaluations',
+    students: 'Students',
+    grading: 'Grading',
+};
 
 function Navbar({ onMenuClick }) {
+    const { user } = useAuth();
+    const location = useLocation();
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const [showNotifications, setShowNotifications] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const dropdownRef = useRef(null);
 
     useEffect(() => {
         fetchNotifications();
         const interval = setInterval(fetchUnreadCount, 30000);
+
         return () => clearInterval(interval);
     }, []);
+
+    useEffect(() => {
+        if (!showNotifications) {
+            return undefined;
+        }
+
+        const handleClickOutside = (event) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+                setShowNotifications(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showNotifications]);
 
     const fetchNotifications = async () => {
         try {
@@ -38,10 +79,10 @@ function Navbar({ onMenuClick }) {
     const markAsRead = async (id) => {
         try {
             await notificationAPI.markAsRead(id);
-            setNotifications(prev =>
-                prev.map(n => n.id === id ? { ...n, isRead: true } : n)
-            );
-            setUnreadCount(prev => Math.max(0, prev - 1));
+            setNotifications((prev) => prev.map((item) => (
+                item.id === id ? { ...item, isRead: true } : item
+            )));
+            setUnreadCount((prev) => Math.max(0, prev - 1));
         } catch (error) {
             // Silent fail
         }
@@ -50,178 +91,150 @@ function Navbar({ onMenuClick }) {
     const markAllAsRead = async () => {
         try {
             await notificationAPI.markAllAsRead();
-            setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+            setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
             setUnreadCount(0);
         } catch (error) {
             // Silent fail
         }
     };
 
-    const getTypeColor = (type) => {
-        const colors = {
-            SUCCESS: 'var(--color-success)',
-            WARNING: 'var(--color-warning)',
-            ERROR: 'var(--color-error)',
-            INFO: 'var(--color-info)',
-        };
-        return colors[type] || colors.INFO;
-    };
+    const breadcrumbs = useMemo(() => location.pathname
+        .split('/')
+        .filter(Boolean)
+        .map((segment) => segmentLabels[segment] || segment.replace(/-/g, ' ')), [location.pathname]);
+
+    const userName = user?.profile?.name || user?.email?.split('@')[0] || 'Portal User';
+    const avatarInitials = userName
+        .split(' ')
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('');
+    const roleLabel = breadcrumbs[0] || 'Workspace';
+    const currentDate = new Date().toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    });
 
     return (
-        <nav className="navbar" style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 'var(--space-lg)',
-            padding: 'var(--space-md) 0',
-        }}>
-            <button
-                className="btn btn-ghost mobile-menu-btn"
-                onClick={onMenuClick}
-                style={{ display: 'none' }}
-            >
-                <Menu size={24} />
-            </button>
-
-            <div style={{ flex: 1 }} />
-
-            <div style={{ position: 'relative' }}>
-                <button
-                    className="btn btn-ghost"
-                    onClick={() => setShowNotifications(!showNotifications)}
-                    style={{ position: 'relative' }}
-                >
-                    <Bell size={20} />
-                    {unreadCount > 0 && (
-                        <span style={{
-                            position: 'absolute',
-                            top: 4,
-                            right: 4,
-                            background: 'var(--color-error)',
-                            color: 'white',
-                            fontSize: '10px',
-                            fontWeight: 600,
-                            borderRadius: '50%',
-                            width: 16,
-                            height: 16,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                        }}>
-                            {unreadCount > 9 ? '9+' : unreadCount}
-                        </span>
-                    )}
+        <nav className="navbar">
+            <div className="navbar-breadcrumbs-wrap">
+                <button className="btn btn-ghost mobile-menu-btn" onClick={onMenuClick} aria-label="Open navigation">
+                    <Menu size={20} />
                 </button>
 
-                {showNotifications && (
-                    <div style={{
-                        position: 'absolute',
-                        right: 0,
-                        top: '100%',
-                        marginTop: 8,
-                        width: 360,
-                        maxHeight: 400,
-                        overflowY: 'auto',
-                        background: 'var(--color-surface)',
-                        border: '1px solid var(--color-border)',
-                        borderRadius: 'var(--radius-lg)',
-                        boxShadow: 'var(--shadow-xl)',
-                        zIndex: 100,
-                    }}>
-                        <div style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: 'var(--space-md)',
-                            borderBottom: '1px solid var(--color-border)',
-                        }}>
-                            <span style={{ fontWeight: 600 }}>Notifications</span>
-                            <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
-                                {unreadCount > 0 && (
-                                    <button
-                                        className="btn btn-sm btn-ghost"
-                                        onClick={markAllAsRead}
-                                    >
-                                        Mark all read
-                                    </button>
-                                )}
-                                <button
-                                    className="btn btn-sm btn-ghost"
-                                    onClick={() => setShowNotifications(false)}
-                                >
-                                    <X size={16} />
-                                </button>
-                            </div>
-                        </div>
-
-                        {notifications.length === 0 ? (
-                            <div style={{
-                                padding: 'var(--space-xl)',
-                                textAlign: 'center',
-                                color: 'var(--color-text-muted)',
-                            }}>
-                                No notifications yet
-                            </div>
-                        ) : (
-                            notifications.map(notif => (
-                                <div
-                                    key={notif.id}
-                                    onClick={() => !notif.isRead && markAsRead(notif.id)}
-                                    style={{
-                                        padding: 'var(--space-md)',
-                                        borderBottom: '1px solid var(--color-border)',
-                                        cursor: 'pointer',
-                                        background: notif.isRead ? 'transparent' : 'var(--color-primary-glow)',
-                                        transition: 'background var(--transition-fast)',
-                                    }}
-                                >
-                                    <div style={{
-                                        display: 'flex',
-                                        alignItems: 'flex-start',
-                                        gap: 'var(--space-sm)',
-                                    }}>
-                                        <div style={{
-                                            width: 8,
-                                            height: 8,
-                                            borderRadius: '50%',
-                                            background: getTypeColor(notif.type),
-                                            marginTop: 6,
-                                            flexShrink: 0,
-                                        }} />
-                                        <div>
-                                            <div style={{ fontWeight: 500, fontSize: 'var(--font-size-sm)' }}>
-                                                {notif.title}
-                                            </div>
-                                            <div style={{
-                                                fontSize: 'var(--font-size-xs)',
-                                                color: 'var(--color-text-muted)',
-                                                marginTop: 2,
-                                            }}>
-                                                {notif.message}
-                                            </div>
-                                            <div style={{
-                                                fontSize: 'var(--font-size-xs)',
-                                                color: 'var(--color-text-muted)',
-                                                marginTop: 4,
-                                            }}>
-                                                {new Date(notif.createdAt).toLocaleDateString()}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))
-                        )}
+                <div className="navbar-copy">
+                    <div className="navbar-kicker">
+                        <span className="navbar-role-pill">{roleLabel}</span>
+                        <span className="navbar-date-pill">
+                            <CalendarRange size={14} />
+                            {currentDate}
+                        </span>
                     </div>
-                )}
+                    <div className="navbar-breadcrumbs">
+                        {breadcrumbs.map((crumb, index) => (
+                            <div key={`${crumb}-${index}`} className="navbar-breadcrumb">
+                                {index > 0 && <ChevronRight size={14} />}
+                                <span>{crumb}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
             </div>
 
-            <style>{`
-        @media (max-width: 768px) {
-          .mobile-menu-btn {
-            display: flex !important;
-          }
-        }
-      `}</style>
+            <div className="navbar-search">
+                <Search size={16} />
+                <input
+                    type="text"
+                    placeholder="Search stations, students, reports"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    aria-label="Global search"
+                />
+                <span className="navbar-search-shortcut">
+                    <Command size={12} />
+                    K
+                </span>
+            </div>
+
+            <div className="navbar-actions">
+                <div className="navbar-pulse">
+                    <Sparkles size={14} />
+                    <span>System synced</span>
+                </div>
+
+                <div className="notification-wrapper" ref={dropdownRef}>
+                    <button
+                        className="notification-btn"
+                        onClick={() => setShowNotifications((prev) => !prev)}
+                        aria-label="Open notifications"
+                    >
+                        <Bell size={18} />
+                        {unreadCount > 0 && (
+                            <span className="notification-badge">
+                                {unreadCount > 9 ? '9+' : unreadCount}
+                            </span>
+                        )}
+                    </button>
+
+                    <AnimatePresence>
+                        {showNotifications && (
+                            <motion.div
+                                className="notification-dropdown"
+                                initial={{ opacity: 0, y: 14, scale: 0.98 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                            >
+                                <div className="notification-dropdown-header">
+                                    <div>
+                                        <strong>Notifications</strong>
+                                        <p>{unreadCount} unread updates</p>
+                                    </div>
+                                    <div className="notification-dropdown-actions">
+                                        {unreadCount > 0 && (
+                                            <button className="btn btn-ghost btn-sm" onClick={markAllAsRead}>
+                                                Mark all read
+                                            </button>
+                                        )}
+                                        <button className="btn btn-ghost btn-sm" onClick={() => setShowNotifications(false)}>
+                                            <X size={16} />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {notifications.length === 0 ? (
+                                    <div className="notification-empty">No notifications yet</div>
+                                ) : (
+                                    notifications.map((notification) => (
+                                        <button
+                                            key={notification.id}
+                                            type="button"
+                                            className={`notification-row${notification.isRead ? '' : ' unread'}`}
+                                            onClick={() => !notification.isRead && markAsRead(notification.id)}
+                                        >
+                                            <div className="notification-dot" />
+                                            <div className="notification-copy">
+                                                <strong>{notification.title}</strong>
+                                                <p>{notification.message}</p>
+                                                <span>{new Date(notification.createdAt).toLocaleDateString()}</span>
+                                            </div>
+                                        </button>
+                                    ))
+                                )}
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+
+                <div className="navbar-profile">
+                    <div className="navbar-profile-copy">
+                        <strong>{userName}</strong>
+                        <span>{user?.email}</span>
+                    </div>
+                    <div className="navbar-avatar">{avatarInitials || 'PS'}</div>
+                </div>
+            </div>
         </nav>
     );
 }

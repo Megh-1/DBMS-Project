@@ -85,12 +85,12 @@ function StationOpportunities() {
                         <form onSubmit={handleSubmit}>
                             <div className="modal-body">
                                 <div className="form-group"><label className="form-label">Title</label><input className="form-input" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required /></div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-md)' }}>
                                     <div className="form-group"><label className="form-label">Type</label><select className="form-select" value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option value="PS1">PS-1</option><option value="PS2">PS-2</option><option value="SUMMER_INTERNSHIP">Summer Internship</option></select></div>
                                     <div className="form-group"><label className="form-label">Slots</label><input type="number" className="form-input" value={form.slotsAvailable} onChange={e => setForm({ ...form, slotsAvailable: e.target.value })} required /></div>
                                     <div className="form-group"><label className="form-label">Min CGPA</label><input type="number" step="0.1" className="form-input" value={form.minCgpa} onChange={e => setForm({ ...form, minCgpa: e.target.value })} required /></div>
                                 </div>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-md)' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-md)' }}>
                                     <div className="form-group"><label className="form-label">Stipend (₹/month)</label><input type="number" className="form-input" value={form.stipend} onChange={e => setForm({ ...form, stipend: e.target.value })} /></div>
                                     <div className="form-group"><label className="form-label">Duration (weeks)</label><input type="number" className="form-input" value={form.durationWeeks} onChange={e => setForm({ ...form, durationWeeks: e.target.value })} required /></div>
                                     <div className="form-group"><label className="form-label">Deadline</label><input type="date" className="form-input" value={form.applicationDeadline} onChange={e => setForm({ ...form, applicationDeadline: e.target.value })} required /></div>

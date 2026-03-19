@@ -26,7 +26,7 @@ function StationProfile() {
     return (
         <div>
             <div className="page-header"><h1>Station Profile</h1><p>View and update station information</p></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-lg)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-lg)' }}>
                 <div className="card">
                     <h3 className="mb-md">Station Details</h3>
                     <div style={{ display: 'grid', gap: 'var(--space-md)' }}>

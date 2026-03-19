@@ -52,7 +52,7 @@ function StudentProfile() {
                 <p>View and update your academic profile</p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-lg)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-lg)' }}>
                 <div className="card">
                     <div className="card-header">
                         <h3 className="card-title">Personal Information</h3>
@@ -73,7 +73,7 @@ function StudentProfile() {
                             </div>
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-md)' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-md)' }}>
                             <div><span className="text-muted">Roll Number</span><p style={{ fontWeight: 500 }}>{profile?.rollNumber}</p></div>
                             <div><span className="text-muted">Department</span><p style={{ fontWeight: 500 }}>{profile?.department}</p></div>
                             <div><span className="text-muted">Branch</span><p style={{ fontWeight: 500 }}>{profile?.branch}</p></div>
@@ -87,7 +87,7 @@ function StudentProfile() {
                         <h3 className="card-title">Academic Details</h3>
                     </div>
                     <div className="card-body">
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-lg)' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 'var(--space-lg)' }}>
                             <div className="stat-card">
                                 <div className="stat-content" style={{ textAlign: 'center' }}>
                                     <div className="stat-value">{profile?.cgpa?.toFixed(2)}</div>

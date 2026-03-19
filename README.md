@@ -1,6 +1,6 @@
 # PS Portal - Practice School Management System
 
-A full-stack web application for managing College Practice School (PS) programs and Summer Internships. Built with React, Node.js, Express, and MySQL.
+A full-stack web application for managing College Practice School (PS) programs and Summer Internships. Built with React, Vite, Node.js, Express, Prisma, and MySQL.
 
 ## Features
 
@@ -9,6 +9,7 @@ A full-stack web application for managing College Practice School (PS) programs 
 - **Faculty Portal**: Monitor students, submit evaluations, manage grades
 - **Station Portal**: Post opportunities, review applications, manage allocated students
 - **Admin Portal**: System management, run allocations, generate reports, manage users
+- **Modern Frontend**: Dark theme, responsive dashboards, shared design system, and motion-based transitions
 
 ## Tech Stack
 
@@ -19,7 +20,7 @@ A full-stack web application for managing College Practice School (PS) programs 
 | Database | MySQL 8.0 |
 | ORM | Prisma |
 | Auth | JWT, bcrypt |
-| Styling | Vanilla CSS (Custom Design System) |
+| Styling | Vanilla CSS (Custom Design System, Dark Theme) |
 
 ## Prerequisites
 
@@ -59,6 +60,101 @@ npm install
 npm run dev
 ```
 
+## Free Demo Deployment
+
+For a college project demo, the most practical free setup for this repository is:
+
+- **Frontend**: Render Static Site
+- **Backend**: Render Web Service
+- **Database**: Aiven MySQL Free
+
+This stack fits the current codebase well because:
+
+- the backend already uses **MySQL + Prisma**
+- the frontend currently calls the API through `/api`
+- Render is free for both static sites and web services, which keeps the demo setup simple
+
+### Recommended Demo Architecture
+
+```text
+Render Static Site (client)
+        |
+        v
+Render Web Service (server)
+        |
+        v
+Aiven MySQL Free
+```
+
+### 1. Deploy the Database on Aiven
+
+Create a free **MySQL** service on Aiven and copy the connection string into `DATABASE_URL`.
+
+Example format:
+
+```env
+DATABASE_URL="mysql://username:password@host:port/database_name"
+```
+
+### 2. Deploy the Backend on Render
+
+Create a **Web Service** from the `server/` directory.
+
+- **Root Directory**: `server`
+- **Build Command**: `npm install && npx prisma generate && npx prisma migrate deploy`
+- **Start Command**: `npm start`
+
+Set these environment variables in Render:
+
+```env
+DATABASE_URL=your_aiven_mysql_url
+JWT_SECRET=change-this-to-a-long-random-string
+JWT_EXPIRES_IN=7d
+PORT=5000
+NODE_ENV=production
+CLIENT_URL=https://your-frontend-url.onrender.com
+MAX_FILE_SIZE=5242880
+UPLOAD_DIR=uploads
+```
+
+### 3. Seed the Database Once
+
+Run the seed command **one time only** after the database is ready:
+
+```bash
+cd server
+npm install
+npm run db:seed
+```
+
+You can run this either:
+
+- from your own machine with `DATABASE_URL` pointed at the hosted database
+- or from the Render shell for the backend service
+
+Note: the seed script is **not fully idempotent**, so do not run it on every deploy.
+
+### 4. Deploy the Frontend
+
+Create a **Static Site** from the `client/` directory.
+
+- **Root Directory**: `client`
+- **Build Command**: `npm install && npm run build`
+- **Publish Directory**: `dist`
+
+Important:
+
+- the frontend currently uses `'/api'` in `client/src/api/axios.js`
+- if frontend and backend are on different domains, you must either:
+  - add a platform rewrite/proxy from `/api/*` to your backend service, or
+  - change the API base URL in `client/src/api/axios.js` to your backend URL before deploying
+
+### Demo Caveats
+
+- **Render free web services sleep after 15 minutes of inactivity**, so the first request may be slow. Open the app a minute before your presentation.
+- **Local file uploads are not persistent on free web services**. Resume uploads may be lost after redeploys or restarts unless you move them to external storage.
+- For demo purposes, it is safest to rely on the **seeded sample data** and default accounts.
+
 ## Default Credentials
 
 | Role | Email | Password |
@@ -67,6 +163,15 @@ npm run dev
 | Faculty | faculty@college.edu | faculty123 |
 | Student | student@college.edu | student123 |
 | Station Mentor | mentor@techcorp.com | mentor123 |
+
+## Production Notes
+
+- The current client expects the API at `/api`.
+- The current backend stores uploaded files on the local filesystem.
+- For a real production deployment, you would typically add:
+  - object storage for uploads
+  - environment-based frontend API configuration
+  - a persistent paid backend instance
 
 ## Project Structure
 

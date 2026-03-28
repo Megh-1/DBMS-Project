@@ -29,8 +29,12 @@ router.get('/opportunities/:id', isStudent, studentController.getOpportunityDeta
 router.get('/applications', isStudent, studentController.getApplications);
 router.post('/applications', isStudent, [
     body('opportunityId').isUUID().withMessage('Valid opportunity ID required'),
-    body('preferenceOrder').isInt({ min: 1, max: 5 }).withMessage('Preference must be 1-5'),
+    body('preferenceOrder').optional().isInt({ min: 1, max: 5 }).withMessage('Preference must be 1-5'),
 ], validate, studentController.createApplication);
+router.patch('/applications/reorder', isStudent, [
+    body('applicationIds').isArray({ min: 2, max: 5 }).withMessage('Application order must contain between 2 and 5 applications'),
+    body('applicationIds.*').isUUID().withMessage('Each application ID must be valid'),
+], validate, studentController.reorderApplications);
 router.delete('/applications/:id', isStudent, studentController.withdrawApplication);
 
 // Allocations

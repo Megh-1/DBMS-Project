@@ -4,8 +4,35 @@ const { v4: uuidv4 } = require("uuid");
 
 const prisma = new PrismaClient();
 
+const addDays = (date, days) => {
+  const nextDate = new Date(date);
+  nextDate.setDate(nextDate.getDate() + days);
+  return nextDate;
+};
+
+const academicYearFor = (date) => `${date.getFullYear()}-${date.getFullYear() + 1}`;
+
+const findOrCreateBy = async (delegate, where, data) => {
+  const existing = await delegate.findFirst({ where });
+
+  if (existing) {
+    return delegate.update({
+      where: { id: existing.id },
+      data,
+    });
+  }
+
+  return delegate.create({
+    data: {
+      id: uuidv4(),
+      ...data,
+    },
+  });
+};
+
 async function main() {
   console.log("🌱 Starting database seed...");
+  const today = new Date();
 
   // Create Admin User
   const adminPasswordHash = await bcrypt.hash("admin123", 10);
@@ -132,11 +159,11 @@ async function main() {
   ];
 
   for (const scheme of gradingSchemes) {
-    await prisma.gradingScheme.upsert({
-      where: { id: scheme.name },
-      update: scheme,
-      create: { id: uuidv4(), ...scheme },
-    });
+    await findOrCreateBy(
+      prisma.gradingScheme,
+      { letterGrade: scheme.letterGrade },
+      scheme
+    );
   }
   console.log("✅ Grading schemes created");
 
@@ -148,35 +175,86 @@ async function main() {
   ];
 
   for (const rule of creditRules) {
-    await prisma.creditRule.create({
-      data: { id: uuidv4(), ...rule },
-    });
+    await findOrCreateBy(
+      prisma.creditRule,
+      { type: rule.type },
+      rule
+    );
   }
   console.log("✅ Credit rules created");
 
-  // Create Sample Academic Timeline
-  const timeline = await prisma.academicTimeline.create({
-    data: {
-      id: uuidv4(),
-      name: "PS-1 Semester Spring 2026",
-      type: "PS1",
-      academicYear: "2025-2026",
-      applicationStart: new Date("2026-01-15"),
-      applicationEnd: new Date("2026-02-15"),
-      allocationDate: new Date("2026-02-20"),
-      startDate: new Date("2026-05-01"),
-      endDate: new Date("2026-07-15"),
-      isActive: true,
-    },
-  });
-  console.log("✅ Academic timeline created:", timeline.name);
+  // Create Demo Academic Timelines
+  const timelines = {
+    ps1Active: await findOrCreateBy(
+      prisma.academicTimeline,
+      { name: "PS-1 Active Demo Cycle" },
+      {
+        name: "PS-1 Active Demo Cycle",
+        type: "PS1",
+        academicYear: academicYearFor(today),
+        applicationStart: addDays(today, -10),
+        applicationEnd: addDays(today, 14),
+        allocationDate: addDays(today, 20),
+        startDate: addDays(today, 32),
+        endDate: addDays(today, 92),
+        isActive: true,
+      }
+    ),
+    ps2Active: await findOrCreateBy(
+      prisma.academicTimeline,
+      { name: "PS-2 Active Demo Cycle" },
+      {
+        name: "PS-2 Active Demo Cycle",
+        type: "PS2",
+        academicYear: academicYearFor(today),
+        applicationStart: addDays(today, -5),
+        applicationEnd: addDays(today, 21),
+        allocationDate: addDays(today, 28),
+        startDate: addDays(today, 42),
+        endDate: addDays(today, 150),
+        isActive: true,
+      }
+    ),
+    summerActive: await findOrCreateBy(
+      prisma.academicTimeline,
+      { name: "Summer Internship Demo Cycle" },
+      {
+        name: "Summer Internship Demo Cycle",
+        type: "SUMMER",
+        academicYear: academicYearFor(today),
+        applicationStart: addDays(today, -7),
+        applicationEnd: addDays(today, 28),
+        allocationDate: addDays(today, 35),
+        startDate: addDays(today, 49),
+        endDate: addDays(today, 119),
+        isActive: true,
+      }
+    ),
+    archivedPs1: await findOrCreateBy(
+      prisma.academicTimeline,
+      { name: "PS-1 Archived Demo Cycle" },
+      {
+        name: "PS-1 Archived Demo Cycle",
+        type: "PS1",
+        academicYear: academicYearFor(addDays(today, -120)),
+        applicationStart: addDays(today, -90),
+        applicationEnd: addDays(today, -45),
+        allocationDate: addDays(today, -38),
+        startDate: addDays(today, -28),
+        endDate: addDays(today, 20),
+        isActive: false,
+      }
+    ),
+  };
+  console.log("✅ Demo academic timelines ensured");
 
-  // Create Sample Station
+  // Create Demo Stations
   const stationMentorPasswordHash = await bcrypt.hash("mentor123", 10);
 
-  const station = await prisma.station.create({
-    data: {
-      id: uuidv4(),
+  const techCorpStation = await findOrCreateBy(
+    prisma.station,
+    { contactEmail: "hr@techcorp.example.com" },
+    {
       name: "Tech Corp India",
       type: "COMPANY",
       industry: "Information Technology",
@@ -188,9 +266,27 @@ async function main() {
       contactPhone: "080-12345678",
       isApproved: true,
       approvedById: adminUser.id,
-    },
-  });
-  console.log("✅ Sample station created:", station.name);
+    }
+  );
+
+  const dataForgeStation = await findOrCreateBy(
+    prisma.station,
+    { contactEmail: "careers@dataforge.example.com" },
+    {
+      name: "DataForge Labs",
+      type: "COMPANY",
+      industry: "Analytics and Data Platforms",
+      location: "Hyderabad, Telangana",
+      description:
+        "Product engineering lab focused on analytics pipelines, experimentation systems, and internal AI tooling.",
+      website: "https://dataforge.example.com",
+      contactEmail: "careers@dataforge.example.com",
+      contactPhone: "040-55551234",
+      isApproved: true,
+      approvedById: adminUser.id,
+    }
+  );
+  console.log("✅ Demo stations ensured");
 
   // Create Station Mentor (idempotent for repeated seed runs)
   const mentorUser = await prisma.user.upsert({
@@ -203,13 +299,13 @@ async function main() {
       stationMentor: {
         upsert: {
           update: {
-            stationId: station.id,
+            stationId: techCorpStation.id,
             name: "Rahul Kumar",
             designation: "Engineering Manager",
           },
           create: {
             id: uuidv4(),
-            stationId: station.id,
+            stationId: techCorpStation.id,
             name: "Rahul Kumar",
             designation: "Engineering Manager",
           },
@@ -226,7 +322,7 @@ async function main() {
       stationMentor: {
         create: {
           id: uuidv4(),
-          stationId: station.id,
+          stationId: techCorpStation.id,
           name: "Rahul Kumar",
           designation: "Engineering Manager",
         },
@@ -235,36 +331,154 @@ async function main() {
   });
   console.log("✅ Station mentor created:", mentorUser.email);
 
-  // Create Sample Opportunity
-  const opportunity = await prisma.opportunity.create({
-    data: {
+  const secondMentorUser = await prisma.user.upsert({
+    where: { email: "mentor@dataforge.example.com" },
+    update: {
+      passwordHash: stationMentorPasswordHash,
+      role: "STATION_MENTOR",
+      isActive: true,
+      emailVerified: true,
+      stationMentor: {
+        upsert: {
+          update: {
+            stationId: dataForgeStation.id,
+            name: "Meera Nair",
+            designation: "Data Science Lead",
+          },
+          create: {
+            id: uuidv4(),
+            stationId: dataForgeStation.id,
+            name: "Meera Nair",
+            designation: "Data Science Lead",
+          },
+        },
+      },
+    },
+    create: {
       id: uuidv4(),
-      stationId: station.id,
-      timelineId: timeline.id,
+      email: "mentor@dataforge.example.com",
+      passwordHash: stationMentorPasswordHash,
+      role: "STATION_MENTOR",
+      isActive: true,
+      emailVerified: true,
+      stationMentor: {
+        create: {
+          id: uuidv4(),
+          stationId: dataForgeStation.id,
+          name: "Meera Nair",
+          designation: "Data Science Lead",
+        },
+      },
+    },
+  });
+  console.log("✅ Additional station mentor created:", secondMentorUser.email);
+
+  // Create Example Opportunities
+  const exampleOpportunities = [
+    {
       title: "Software Development Intern",
-      description:
-        "Work on cutting-edge cloud technologies. Experience with Node.js, React, and AWS preferred.",
+      stationId: techCorpStation.id,
+      timelineId: timelines.ps1Active.id,
       type: "PS1",
+      description:
+        "Build internal workflow tools with Node.js and React while shipping features to a live student-facing portal.",
       slotsAvailable: 5,
       minCgpa: 7.0,
       requiredSkills: "JavaScript, Node.js, React, Git, Problem Solving",
       stipend: 25000,
       durationWeeks: 10,
-      applicationDeadline: new Date("2026-02-10"),
+      applicationDeadline: addDays(today, 9),
       isActive: true,
     },
-  });
-  console.log("✅ Sample opportunity created:", opportunity.title);
+    {
+      title: "Cloud Operations Analyst",
+      stationId: techCorpStation.id,
+      timelineId: timelines.ps1Active.id,
+      type: "PS1",
+      description:
+        "Support observability, deployment automation, and cloud cost optimization for production services.",
+      slotsAvailable: 3,
+      minCgpa: 6.8,
+      requiredSkills: "Linux, Bash, Monitoring, SQL, Communication",
+      stipend: 22000,
+      durationWeeks: 8,
+      applicationDeadline: addDays(today, 12),
+      isActive: true,
+    },
+    {
+      title: "Backend Platform Intern",
+      stationId: techCorpStation.id,
+      timelineId: timelines.ps2Active.id,
+      type: "PS2",
+      description:
+        "Work on APIs, asynchronous jobs, and database performance improvements for a multi-role portal platform.",
+      slotsAvailable: 4,
+      minCgpa: 7.4,
+      requiredSkills: "Node.js, Express, MySQL, Prisma, API Design",
+      stipend: 32000,
+      durationWeeks: 20,
+      applicationDeadline: addDays(today, 18),
+      isActive: true,
+    },
+    {
+      title: "Data Science Summer Intern",
+      stationId: dataForgeStation.id,
+      timelineId: timelines.summerActive.id,
+      type: "SUMMER_INTERNSHIP",
+      description:
+        "Prototype analytics models, clean noisy datasets, and ship dashboards for operations and growth teams.",
+      slotsAvailable: 4,
+      minCgpa: 7.6,
+      requiredSkills: "Python, SQL, Statistics, Data Visualization",
+      stipend: 28000,
+      durationWeeks: 8,
+      applicationDeadline: addDays(today, 24),
+      isActive: true,
+    },
+    {
+      title: "Legacy Web Modernization Intern",
+      stationId: dataForgeStation.id,
+      timelineId: timelines.archivedPs1.id,
+      type: "PS1",
+      description:
+        "Archived sample role kept in the portal so students can still see expired opportunities with clear status labeling.",
+      slotsAvailable: 2,
+      minCgpa: 6.5,
+      requiredSkills: "HTML, CSS, JavaScript, UI Cleanup",
+      stipend: 18000,
+      durationWeeks: 6,
+      applicationDeadline: addDays(today, -12),
+      isActive: true,
+    },
+  ];
+
+  for (const opportunityData of exampleOpportunities) {
+    await findOrCreateBy(
+      prisma.opportunity,
+      { title: opportunityData.title, stationId: opportunityData.stationId },
+      opportunityData
+    );
+  }
+  console.log(`✅ Example opportunities ensured: ${exampleOpportunities.length}`);
 
   // Assign Faculty to Station
-  await prisma.facultyStationAssignment.create({
-    data: {
-      id: uuidv4(),
-      facultyId: (await prisma.faculty.findFirst()).id,
-      stationId: station.id,
-    },
-  });
-  console.log("✅ Faculty assigned to station");
+  const faculty = await prisma.faculty.findFirst();
+  for (const stationId of [techCorpStation.id, dataForgeStation.id]) {
+    const existingAssignment = await prisma.facultyStationAssignment.findFirst({
+      where: { facultyId: faculty.id, stationId },
+    });
+
+    if (!existingAssignment) {
+      await prisma.facultyStationAssignment.create({
+        data: {
+          id: uuidv4(),
+          facultyId: faculty.id,
+          stationId,
+        },
+      });
+    }
+  }
+  console.log("✅ Faculty assignments ensured");
 
   console.log("\n🎉 Database seeding completed successfully!");
   console.log("\n📋 Test Credentials:");
@@ -272,6 +486,7 @@ async function main() {
   console.log("   Faculty: faculty@college.edu / faculty123");
   console.log("   Student: student@college.edu / student123");
   console.log("   Mentor: mentor@techcorp.example.com / mentor123");
+  console.log("   Mentor: mentor@dataforge.example.com / mentor123");
 }
 
 main()

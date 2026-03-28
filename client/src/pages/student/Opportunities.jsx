@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { studentAPI } from '../../api/axios';
-import { Search, MapPin, DollarSign, Clock, Send } from 'lucide-react';
+import { Search, MapPin, DollarSign, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { SkeletonDashboard } from '../../components/ui/Skeleton';
 
@@ -8,8 +8,7 @@ function Opportunities() {
     const [opportunities, setOpportunities] = useState([]);
     const [loading, setLoading] = useState(true);
     const [filters, setFilters] = useState({ type: '', search: '' });
-    const [applying, setApplying] = useState(null);
-    const [preference, setPreference] = useState(1);
+    const [applyingId, setApplyingId] = useState(null);
 
     useEffect(() => { fetchOpportunities(); }, [filters]);
 
@@ -25,19 +24,57 @@ function Opportunities() {
     };
 
     const handleApply = async (opportunityId) => {
+        const selectedOpportunity = opportunities.find((opp) => opp.id === opportunityId);
+        if (
+            !selectedOpportunity ||
+            selectedOpportunity.isExpired ||
+            selectedOpportunity.canApply === false ||
+            selectedOpportunity.hasApplied
+        ) {
+            toast.error('This opportunity is no longer accepting applications');
+            return;
+        }
+
         try {
-            await studentAPI.createApplication({ opportunityId, preferenceOrder: preference });
-            toast.success('Application submitted!');
-            setApplying(null);
-            fetchOpportunities();
+            setApplyingId(opportunityId);
+            const response = await studentAPI.createApplication({ opportunityId });
+            const assignedPreference = response.data.application?.preferenceOrder;
+
+            toast.success(
+                assignedPreference
+                    ? `Added to your applications as preference ${assignedPreference}`
+                    : 'Application submitted!'
+            );
+
+            await fetchOpportunities();
         } catch (error) {
             toast.error(error.response?.data?.error || 'Failed to apply');
+        } finally {
+            setApplyingId(null);
         }
     };
 
     const getTypeColor = (type) => ({
         PS1: 'badge-primary', PS2: 'badge-info', SUMMER_INTERNSHIP: 'badge-warning'
     }[type] || 'badge-primary');
+
+    const getStatusBadge = (opp) => {
+        if (opp.isExpired) return 'badge-error';
+        if (opp.applicationStatus === 'WITHDRAWN') return 'badge-error';
+        if (opp.hasApplied) return 'badge-info';
+        if (opp.canApply === false) return 'badge-warning';
+        return 'badge-success';
+    };
+
+    const getStatusLabel = (opp) => {
+        if (opp.isExpired) return 'Expired';
+        if (opp.applicationStatus === 'WITHDRAWN') return 'Withdrawn';
+        if (opp.hasApplied) return 'Applied';
+        if (opp.canApply === false) return 'Closed';
+        return 'Open';
+    };
+
+    const formatTypeLabel = (type) => type.replaceAll('_', ' ');
 
     return (
         <div>
@@ -74,12 +111,17 @@ function Opportunities() {
             ) : (
                 <div style={{ display: 'grid', gap: 'var(--space-md)' }}>
                     {opportunities.map(opp => (
-                        <div key={opp.id} className="card">
+                        <div
+                            key={opp.id}
+                            className="card"
+                            style={{ opacity: opp.isExpired ? 0.82 : 1 }}
+                        >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 'var(--space-md)' }}>
                                 <div style={{ flex: 1 }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-sm)' }}>
                                         <h3 style={{ margin: 0 }}>{opp.title}</h3>
-                                        <span className={`badge ${getTypeColor(opp.type)}`}>{opp.type.replace('_', ' ')}</span>
+                                        <span className={`badge ${getTypeColor(opp.type)}`}>{formatTypeLabel(opp.type)}</span>
+                                        <span className={`badge ${getStatusBadge(opp)}`}>{getStatusLabel(opp)}</span>
                                     </div>
                                     <p className="text-muted mb-md">{opp.station?.name}</p>
 
@@ -89,27 +131,38 @@ function Opportunities() {
                                         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={14} /> {opp.durationWeeks} weeks</span>
                                     </div>
 
-                                    {opp.description && <p className="text-muted mt-md" style={{ fontSize: 'var(--font-size-sm)' }}>{opp.description.substring(0, 200)}...</p>}
+                                    {opp.description && (
+                                        <p className="text-muted mt-md" style={{ fontSize: 'var(--font-size-sm)' }}>
+                                            {opp.description.length > 200 ? `${opp.description.substring(0, 200)}...` : opp.description}
+                                        </p>
+                                    )}
 
                                     <div className="mt-md" style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
-                                        <span>Min CGPA: {opp.minCgpa} • Slots: {opp.slotsAvailable} • Deadline: {new Date(opp.applicationDeadline).toLocaleDateString()}</span>
+                                        <span>
+                                            Min CGPA: {opp.minCgpa} • Slots: {opp.slotsAvailable} • {opp.isExpired ? 'Expired on' : 'Apply by'}: {new Date(opp.applicationDeadline).toLocaleDateString()}
+                                        </span>
                                     </div>
                                 </div>
 
                                 <div>
-                                    {applying === opp.id ? (
-                                        <div className="card" style={{ padding: 'var(--space-md)', minWidth: 200 }}>
-                                            <p className="text-sm mb-sm">Select Preference Order</p>
-                                            <select className="form-select mb-sm" value={preference} onChange={(e) => setPreference(parseInt(e.target.value))}>
-                                                {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>Preference {n}</option>)}
-                                            </select>
-                                            <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
-                                                <button className="btn btn-primary btn-sm" onClick={() => handleApply(opp.id)}><Send size={14} /> Apply</button>
-                                                <button className="btn btn-ghost btn-sm" onClick={() => setApplying(null)}>Cancel</button>
-                                            </div>
-                                        </div>
+                                    {opp.isExpired || opp.canApply === false || opp.hasApplied ? (
+                                        <button className="btn btn-secondary" disabled>
+                                            {opp.isExpired
+                                                ? 'Expired'
+                                                : opp.hasApplied
+                                                    ? opp.applicationStatus === 'WITHDRAWN'
+                                                        ? 'Withdrawn'
+                                                        : `Applied${opp.applicationPreferenceOrder ? ` #${opp.applicationPreferenceOrder}` : ''}`
+                                                    : 'Closed'}
+                                        </button>
                                     ) : (
-                                        <button className="btn btn-primary" onClick={() => setApplying(opp.id)}>Apply Now</button>
+                                        <button
+                                            className="btn btn-primary"
+                                            onClick={() => handleApply(opp.id)}
+                                            disabled={applyingId === opp.id}
+                                        >
+                                            {applyingId === opp.id ? 'Applying...' : 'Apply Now'}
+                                        </button>
                                     )}
                                 </div>
                             </div>

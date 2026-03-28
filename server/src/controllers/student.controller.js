@@ -1,6 +1,44 @@
 const prisma = require('../config/database');
 const { createNotification } = require('../services/notification.service');
 
+const EDITABLE_APPLICATION_STATUSES = ['PENDING', 'SHORTLISTED', 'ACCEPTED'];
+
+const createHttpError = (status, message) => {
+    const error = new Error(message);
+    error.status = status;
+    return error;
+};
+
+const normalizeTimelinePreferences = async (dbClient, studentId, timelineId) => {
+    const applications = await dbClient.application.findMany({
+        where: {
+            studentId,
+            status: { in: EDITABLE_APPLICATION_STATUSES },
+            opportunity: { timelineId },
+        },
+        orderBy: [
+            { preferenceOrder: 'asc' },
+            { appliedAt: 'asc' },
+        ],
+    });
+
+    for (const [index, application] of applications.entries()) {
+        const nextPreferenceOrder = index + 1;
+
+        if (application.preferenceOrder !== nextPreferenceOrder) {
+            await dbClient.application.update({
+                where: { id: application.id },
+                data: { preferenceOrder: nextPreferenceOrder },
+            });
+        }
+    }
+
+    return applications.map((application, index) => ({
+        ...application,
+        preferenceOrder: index + 1,
+    }));
+};
+
 /**
  * Get student profile
  */
@@ -77,10 +115,10 @@ const getOpportunities = async (req, res, next) => {
         const student = await prisma.student.findUnique({
             where: { userId: req.user.id },
         });
+        const now = new Date();
 
         const where = {
             isActive: true,
-            applicationDeadline: { gte: new Date() },
             minCgpa: { lte: student.cgpa },
             station: { isApproved: true },
         };
@@ -95,17 +133,53 @@ const getOpportunities = async (req, res, next) => {
             ];
         }
 
-        const opportunities = await prisma.opportunity.findMany({
-            where,
-            include: {
-                station: { select: { id: true, name: true, type: true, location: true, industry: true } },
-                timeline: { select: { name: true, type: true, startDate: true, endDate: true } },
-                _count: { select: { applications: true } },
-            },
-            orderBy: { applicationDeadline: 'asc' },
-        });
+        const [opportunities, existingApplications] = await Promise.all([
+            prisma.opportunity.findMany({
+                where,
+                include: {
+                    station: { select: { id: true, name: true, type: true, location: true, industry: true } },
+                    timeline: { select: { id: true, name: true, type: true, startDate: true, endDate: true } },
+                    _count: { select: { applications: true } },
+                },
+                orderBy: { applicationDeadline: 'asc' },
+            }),
+            prisma.application.findMany({
+                where: { studentId: student.id },
+                select: {
+                    opportunityId: true,
+                    status: true,
+                    preferenceOrder: true,
+                },
+            }),
+        ]);
 
-        res.json({ opportunities });
+        const applicationsByOpportunityId = new Map(
+            existingApplications.map((application) => [application.opportunityId, application])
+        );
+
+        const enrichedOpportunities = opportunities
+            .map((opportunity) => {
+                const isExpired = new Date(opportunity.applicationDeadline) < now;
+                const existingApplication = applicationsByOpportunityId.get(opportunity.id);
+
+                return {
+                    ...opportunity,
+                    isExpired,
+                    canApply: student.eligibilityStatus && !isExpired && !existingApplication,
+                    hasApplied: !!existingApplication,
+                    applicationStatus: existingApplication?.status || null,
+                    applicationPreferenceOrder: existingApplication?.preferenceOrder || null,
+                };
+            })
+            .sort((left, right) => {
+                if (left.isExpired !== right.isExpired) {
+                    return left.isExpired ? 1 : -1;
+                }
+
+                return new Date(left.applicationDeadline) - new Date(right.applicationDeadline);
+            });
+
+        res.json({ opportunities: enrichedOpportunities });
     } catch (error) {
         next(error);
     }
@@ -135,7 +209,14 @@ const getOpportunityDetails = async (req, res, next) => {
             where: { studentId_opportunityId: { studentId: student.id, opportunityId: opportunity.id } },
         });
 
-        res.json({ opportunity, hasApplied: !!existingApplication, application: existingApplication });
+        res.json({
+            opportunity: {
+                ...opportunity,
+                isExpired: new Date(opportunity.applicationDeadline) < new Date(),
+            },
+            hasApplied: !!existingApplication,
+            application: existingApplication
+        });
     } catch (error) {
         next(error);
     }
@@ -154,14 +235,19 @@ const getApplications = async (req, res, next) => {
                 opportunity: {
                     include: {
                         station: { select: { name: true, location: true } },
-                        timeline: { select: { name: true, type: true } },
+                        timeline: { select: { id: true, name: true, type: true } },
                     },
                 },
             },
             orderBy: { appliedAt: 'desc' },
         });
 
-        res.json({ applications });
+        const enrichedApplications = applications.map((application) => ({
+            ...application,
+            canReorder: EDITABLE_APPLICATION_STATUSES.includes(application.status),
+        }));
+
+        res.json({ applications: enrichedApplications });
     } catch (error) {
         next(error);
     }
@@ -200,39 +286,144 @@ const createApplication = async (req, res, next) => {
             });
         }
 
-        // Check preference order uniqueness for this timeline
-        const existingPreference = await prisma.application.findFirst({
-            where: {
-                studentId: student.id,
-                preferenceOrder,
-                opportunity: { timelineId: opportunity.timelineId },
-            },
-        });
+        const application = await prisma.$transaction(async (tx) => {
+            const existingApplication = await tx.application.findUnique({
+                where: {
+                    studentId_opportunityId: {
+                        studentId: student.id,
+                        opportunityId,
+                    },
+                },
+            });
 
-        if (existingPreference) {
-            return res.status(400).json({ error: `You already have a preference ${preferenceOrder} application for this timeline` });
-        }
+            if (existingApplication) {
+                throw createHttpError(400, 'You have already applied to this opportunity');
+            }
 
-        const application = await prisma.application.create({
-            data: {
-                studentId: student.id,
-                opportunityId,
-                preferenceOrder,
-                status: 'PENDING',
-            },
-            include: {
-                opportunity: { include: { station: true } },
-            },
+            const orderedApplications = await normalizeTimelinePreferences(
+                tx,
+                student.id,
+                opportunity.timelineId
+            );
+
+            if (orderedApplications.length >= 5) {
+                throw createHttpError(400, 'You already have 5 active applications for this timeline');
+            }
+
+            const hasExplicitPreference = Number.isInteger(preferenceOrder);
+            const nextPreferenceOrder = hasExplicitPreference
+                ? preferenceOrder
+                : orderedApplications.length + 1;
+
+            if (
+                nextPreferenceOrder < 1 ||
+                nextPreferenceOrder > orderedApplications.length + 1 ||
+                nextPreferenceOrder > 5
+            ) {
+                throw createHttpError(400, 'Preference order is out of range for this timeline');
+            }
+
+            if (hasExplicitPreference) {
+                for (let index = orderedApplications.length - 1; index >= nextPreferenceOrder - 1; index -= 1) {
+                    await tx.application.update({
+                        where: { id: orderedApplications[index].id },
+                        data: { preferenceOrder: index + 2 },
+                    });
+                }
+            }
+
+            return tx.application.create({
+                data: {
+                    studentId: student.id,
+                    opportunityId,
+                    preferenceOrder: nextPreferenceOrder,
+                    status: 'PENDING',
+                },
+                include: {
+                    opportunity: {
+                        include: {
+                            station: true,
+                            timeline: { select: { id: true, name: true, type: true } },
+                        },
+                    },
+                },
+            });
         });
 
         await createNotification(
             req.user.id,
             'Application Submitted',
-            `Your application for ${opportunity.title} at ${opportunity.station.name} has been submitted.`,
+            `Your application for ${opportunity.title} at ${opportunity.station.name} has been submitted as preference ${application.preferenceOrder}.`,
             'SUCCESS'
         );
 
         res.status(201).json({ message: 'Application submitted', application });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Reorder applications within a timeline
+ */
+const reorderApplications = async (req, res, next) => {
+    try {
+        const { applicationIds } = req.body;
+        const student = await prisma.student.findUnique({ where: { userId: req.user.id } });
+
+        const applications = await prisma.application.findMany({
+            where: {
+                id: { in: applicationIds },
+                studentId: student.id,
+                status: { in: EDITABLE_APPLICATION_STATUSES },
+            },
+            include: {
+                opportunity: {
+                    select: {
+                        timelineId: true,
+                    },
+                },
+            },
+        });
+
+        if (applications.length !== applicationIds.length) {
+            return res.status(400).json({ error: 'Some applications cannot be reordered' });
+        }
+
+        const timelineIds = [...new Set(applications.map((application) => application.opportunity.timelineId))];
+        if (timelineIds.length !== 1) {
+            return res.status(400).json({ error: 'Applications must belong to the same timeline' });
+        }
+
+        const timelineId = timelineIds[0];
+        const timelineApplications = await prisma.application.findMany({
+            where: {
+                studentId: student.id,
+                status: { in: EDITABLE_APPLICATION_STATUSES },
+                opportunity: { timelineId },
+            },
+            select: { id: true },
+        });
+
+        if (timelineApplications.length !== applicationIds.length) {
+            return res.status(400).json({ error: 'Reorder request must include every active application in that timeline' });
+        }
+
+        const expectedIds = new Set(timelineApplications.map((application) => application.id));
+        if (applicationIds.some((id) => !expectedIds.has(id))) {
+            return res.status(400).json({ error: 'Reorder request contains unexpected applications' });
+        }
+
+        await prisma.$transaction(
+            applicationIds.map((applicationId, index) => (
+                prisma.application.update({
+                    where: { id: applicationId },
+                    data: { preferenceOrder: index + 1 },
+                })
+            ))
+        );
+
+        res.json({ message: 'Application order updated' });
     } catch (error) {
         next(error);
     }
@@ -258,9 +449,13 @@ const withdrawApplication = async (req, res, next) => {
             return res.status(400).json({ error: 'Cannot withdraw an allocated application' });
         }
 
-        await prisma.application.update({
-            where: { id: application.id },
-            data: { status: 'WITHDRAWN' },
+        await prisma.$transaction(async (tx) => {
+            await tx.application.update({
+                where: { id: application.id },
+                data: { status: 'WITHDRAWN' },
+            });
+
+            await normalizeTimelinePreferences(tx, student.id, application.opportunity.timelineId);
         });
 
         res.json({ message: 'Application withdrawn' });
@@ -472,6 +667,7 @@ module.exports = {
     getOpportunityDetails,
     getApplications,
     createApplication,
+    reorderApplications,
     withdrawApplication,
     getAllocations,
     getAllocationDetails,

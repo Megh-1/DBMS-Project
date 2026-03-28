@@ -59,6 +59,8 @@ export const studentAPI = {
   getOpportunityDetails: (id) => api.get(`/students/opportunities/${id}`),
   getApplications: () => api.get("/students/applications"),
   createApplication: (data) => api.post("/students/applications", data),
+  reorderApplications: (applicationIds) =>
+    api.patch("/students/applications/reorder", { applicationIds }),
   withdrawApplication: (id) => api.delete(`/students/applications/${id}`),
   getAllocations: () => api.get("/students/allocations"),
   getAllocationDetails: (id) => api.get(`/students/allocations/${id}`),

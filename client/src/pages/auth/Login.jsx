@@ -90,6 +90,8 @@ function Login() {
                             <span>faculty@college.edu / faculty123</span>
                             <span>Student</span>
                             <span>student@college.edu / student123</span>
+                            <span>Station Mentor</span>
+                            <span>mentor@techcorp.example.com / mentor123</span>
                         </div>
                     </div>
                 </FadeUp>

@@ -160,9 +160,14 @@ Important:
 | Role | Email | Password |
 |------|-------|----------|
 | Admin | admin@college.edu | admin123 |
+| Admin | coordinator@college.edu | admin123 |
 | Faculty | faculty@college.edu | faculty123 |
+| Faculty | faculty2@college.edu | faculty123 |
 | Student | student@college.edu | student123 |
-| Station Mentor | mentor@techcorp.com | mentor123 |
+| Student | student2@college.edu | student123 |
+| Student | student3@college.edu | student123 |
+| Station Mentor | mentor@techcorp.example.com | mentor123 |
+| Station Mentor | mentor@dataforge.example.com | mentor123 |
 
 ## Production Notes
 

@@ -30,87 +30,244 @@ const findOrCreateBy = async (delegate, where, data) => {
   });
 };
 
+const upsertDemoAdmin = async ({ email, passwordHash, name }) =>
+  prisma.user.upsert({
+    where: { email },
+    update: {
+      passwordHash,
+      role: "ADMIN",
+      isActive: true,
+      emailVerified: true,
+      admin: {
+        upsert: {
+          update: { name },
+          create: { name },
+        },
+      },
+    },
+    create: {
+      id: uuidv4(),
+      email,
+      passwordHash,
+      role: "ADMIN",
+      isActive: true,
+      emailVerified: true,
+      admin: {
+        create: { name },
+      },
+    },
+  });
+
+const upsertDemoFaculty = async ({
+  email,
+  passwordHash,
+  name,
+  employeeId,
+  department,
+  designation,
+  specialization,
+}) =>
+  prisma.user.upsert({
+    where: { email },
+    update: {
+      passwordHash,
+      role: "FACULTY",
+      isActive: true,
+      emailVerified: true,
+      faculty: {
+        upsert: {
+          update: {
+            name,
+            employeeId,
+            department,
+            designation,
+            specialization,
+          },
+          create: {
+            name,
+            employeeId,
+            department,
+            designation,
+            specialization,
+          },
+        },
+      },
+    },
+    create: {
+      id: uuidv4(),
+      email,
+      passwordHash,
+      role: "FACULTY",
+      isActive: true,
+      emailVerified: true,
+      faculty: {
+        create: {
+          name,
+          employeeId,
+          department,
+          designation,
+          specialization,
+        },
+      },
+    },
+  });
+
+const upsertDemoStudent = async ({
+  email,
+  passwordHash,
+  name,
+  rollNumber,
+  department,
+  branch,
+  cgpa,
+  semester,
+  yearOfStudy,
+  phone,
+}) =>
+  prisma.user.upsert({
+    where: { email },
+    update: {
+      passwordHash,
+      role: "STUDENT",
+      isActive: true,
+      emailVerified: true,
+      student: {
+        upsert: {
+          update: {
+            name,
+            rollNumber,
+            department,
+            branch,
+            cgpa,
+            semester,
+            yearOfStudy,
+            phone,
+            eligibilityStatus: true,
+          },
+          create: {
+            name,
+            rollNumber,
+            department,
+            branch,
+            cgpa,
+            semester,
+            yearOfStudy,
+            phone,
+            eligibilityStatus: true,
+          },
+        },
+      },
+    },
+    create: {
+      id: uuidv4(),
+      email,
+      passwordHash,
+      role: "STUDENT",
+      isActive: true,
+      emailVerified: true,
+      student: {
+        create: {
+          name,
+          rollNumber,
+          department,
+          branch,
+          cgpa,
+          semester,
+          yearOfStudy,
+          phone,
+          eligibilityStatus: true,
+        },
+      },
+    },
+  });
+
 async function main() {
   console.log("🌱 Starting database seed...");
   const today = new Date();
 
   // Create Admin User
   const adminPasswordHash = await bcrypt.hash("admin123", 10);
-  const adminUser = await prisma.user.upsert({
-    where: { email: "admin@college.edu" },
-    update: {},
-    create: {
-      id: uuidv4(),
-      email: "admin@college.edu",
-      passwordHash: adminPasswordHash,
-      role: "ADMIN",
-      isActive: true,
-      emailVerified: true,
-      admin: {
-        create: {
-          id: uuidv4(),
-          name: "System Administrator",
-        },
-      },
-    },
+  const adminUser = await upsertDemoAdmin({
+    email: "admin@college.edu",
+    passwordHash: adminPasswordHash,
+    name: "System Administrator",
   });
   console.log("✅ Admin user created:", adminUser.email);
 
+  const placementAdminUser = await upsertDemoAdmin({
+    email: "coordinator@college.edu",
+    passwordHash: adminPasswordHash,
+    name: "Placement Coordinator",
+  });
+  console.log("✅ Additional admin user created:", placementAdminUser.email);
+
   // Create Sample Faculty
   const facultyPasswordHash = await bcrypt.hash("faculty123", 10);
-  const facultyUser = await prisma.user.upsert({
-    where: { email: "faculty@college.edu" },
-    update: {},
-    create: {
-      id: uuidv4(),
-      email: "faculty@college.edu",
-      passwordHash: facultyPasswordHash,
-      role: "FACULTY",
-      isActive: true,
-      emailVerified: true,
-      faculty: {
-        create: {
-          id: uuidv4(),
-          name: "Dr. John Smith",
-          employeeId: "FAC001",
-          department: "Computer Science",
-          designation: "Associate Professor",
-          specialization: "Machine Learning",
-        },
-      },
-    },
+  const facultyUser = await upsertDemoFaculty({
+    email: "faculty@college.edu",
+    passwordHash: facultyPasswordHash,
+    name: "Dr. John Smith",
+    employeeId: "FAC001",
+    department: "Computer Science",
+    designation: "Associate Professor",
+    specialization: "Machine Learning",
   });
   console.log("✅ Faculty user created:", facultyUser.email);
 
+  const secondFacultyUser = await upsertDemoFaculty({
+    email: "faculty2@college.edu",
+    passwordHash: facultyPasswordHash,
+    name: "Dr. Ananya Rao",
+    employeeId: "FAC002",
+    department: "Electrical Engineering",
+    designation: "Assistant Professor",
+    specialization: "Embedded Systems",
+  });
+  console.log("✅ Additional faculty user created:", secondFacultyUser.email);
+
   // Create Sample Student
   const studentPasswordHash = await bcrypt.hash("student123", 10);
-  const studentUser = await prisma.user.upsert({
-    where: { email: "student@college.edu" },
-    update: {},
-    create: {
-      id: uuidv4(),
-      email: "student@college.edu",
-      passwordHash: studentPasswordHash,
-      role: "STUDENT",
-      isActive: true,
-      emailVerified: true,
-      student: {
-        create: {
-          id: uuidv4(),
-          name: "Jane Doe",
-          rollNumber: "2022CS001",
-          department: "Computer Science",
-          branch: "CSE",
-          cgpa: 8.5,
-          semester: 5,
-          yearOfStudy: 3,
-          phone: "9876543210",
-          eligibilityStatus: true,
-        },
-      },
-    },
+  const studentUser = await upsertDemoStudent({
+    email: "student@college.edu",
+    passwordHash: studentPasswordHash,
+    name: "Jane Doe",
+    rollNumber: "2022CS001",
+    department: "Computer Science",
+    branch: "CSE",
+    cgpa: 8.5,
+    semester: 5,
+    yearOfStudy: 3,
+    phone: "9876543210",
   });
   console.log("✅ Student user created:", studentUser.email);
+
+  const secondStudentUser = await upsertDemoStudent({
+    email: "student2@college.edu",
+    passwordHash: studentPasswordHash,
+    name: "Aarav Menon",
+    rollNumber: "2022CS017",
+    department: "Computer Science",
+    branch: "CSE",
+    cgpa: 9.1,
+    semester: 6,
+    yearOfStudy: 3,
+    phone: "9876500017",
+  });
+  console.log("✅ Additional student user created:", secondStudentUser.email);
+
+  const thirdStudentUser = await upsertDemoStudent({
+    email: "student3@college.edu",
+    passwordHash: studentPasswordHash,
+    name: "Nisha Patel",
+    rollNumber: "2022EE011",
+    department: "Electrical Engineering",
+    branch: "EEE",
+    cgpa: 7.2,
+    semester: 6,
+    yearOfStudy: 3,
+    phone: "9876500011",
+  });
+  console.log("✅ Additional student user created:", thirdStudentUser.email);
 
   // Create Grading Schemes
   const gradingSchemes = [
@@ -483,8 +640,12 @@ async function main() {
   console.log("\n🎉 Database seeding completed successfully!");
   console.log("\n📋 Test Credentials:");
   console.log("   Admin: admin@college.edu / admin123");
+  console.log("   Admin: coordinator@college.edu / admin123");
   console.log("   Faculty: faculty@college.edu / faculty123");
+  console.log("   Faculty: faculty2@college.edu / faculty123");
   console.log("   Student: student@college.edu / student123");
+  console.log("   Student: student2@college.edu / student123");
+  console.log("   Student: student3@college.edu / student123");
   console.log("   Mentor: mentor@techcorp.example.com / mentor123");
   console.log("   Mentor: mentor@dataforge.example.com / mentor123");
 }

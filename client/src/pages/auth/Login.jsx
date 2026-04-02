@@ -86,12 +86,22 @@ function Login() {
                         <div className="auth-demo-grid">
                             <span>Admin</span>
                             <span>admin@college.edu / admin123</span>
+                            <span>Admin</span>
+                            <span>coordinator@college.edu / admin123</span>
                             <span>Faculty</span>
                             <span>faculty@college.edu / faculty123</span>
+                            <span>Faculty</span>
+                            <span>faculty2@college.edu / faculty123</span>
                             <span>Student</span>
                             <span>student@college.edu / student123</span>
+                            <span>Student</span>
+                            <span>student2@college.edu / student123</span>
+                            <span>Student</span>
+                            <span>student3@college.edu / student123</span>
                             <span>Station Mentor</span>
                             <span>mentor@techcorp.example.com / mentor123</span>
+                            <span>Station Mentor</span>
+                            <span>mentor@dataforge.example.com / mentor123</span>
                         </div>
                     </div>
                 </FadeUp>

@@ -226,6 +226,27 @@ Uses preference-weighted stable matching:
 3. CGPA requirements enforced
 4. Notifications sent on allocation
 
+## Database Optimization Notes
+
+The database schema uses the following optimizations:
+
+- **Indexes** added on frequently queried columns such as `status`, `cgpa`, `isActive`, `isPublished`, and foreign keys across all major tables
+- **Unique constraints** on `GradingScheme.letterGrade` and `CreditRule.type` to prevent duplicate entries
+- **Cascade deletes** configured on all child tables to maintain referential integrity
+- **UUID primary keys** used across all tables for scalability and security
+
+## Database Schema Overview
+
+| Table | Purpose |
+|-------|---------|
+| users, students, faculty, admins | Core user roles |
+| stations, opportunities | Internship/PS listings |
+| applications, allocations | Student applications and placements |
+| evaluations, grades | Academic assessment |
+| progress_reports | Weekly student updates |
+| notifications, audit_logs | System tracking |
+| grading_schemes, credit_rules | Academic configuration |
+
 ## License
 
 MIT

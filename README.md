@@ -217,6 +217,7 @@ The system uses 18 interconnected tables:
 - ProgressReports, StationFeedback
 - Notifications, AuditLogs 
 - GradingSchemes, CreditRules, AcademicTimelines
+These are the interconncted tables.
 
 ## Allocation Algorithm
 
@@ -228,4 +229,4 @@ Uses preference-weighted stable matching:
 
 ## License
 
-MIT
+MIT(can you be more specific on that?)

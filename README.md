@@ -215,7 +215,7 @@ The system uses 18 interconnected tables:
 - Stations, Opportunities, Applications
 - Allocations, Evaluations, Grades
 - ProgressReports, StationFeedback
-- Notifications, AuditLogs
+- Notifications, AuditLogs 
 - GradingSchemes, CreditRules, AcademicTimelines
 
 ## Allocation Algorithm

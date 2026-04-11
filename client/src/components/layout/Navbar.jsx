@@ -8,6 +8,8 @@ const segmentLabels = {
   faculty: "Faculty",
   station: "Station",
   admin: "Admin",
+  guest: "Guest",
+  moderator: "Moderator",
   profile: "Profile",
   opportunities: "Opportunities",
   applications: "Applications",
@@ -16,9 +18,11 @@ const segmentLabels = {
   timelines: "Timelines",
   stations: "Stations",
   reports: "Reports",
+  moderators: "Moderators",
   evaluations: "Evaluations",
   students: "Students",
   grading: "Grading",
+  faculty: "Faculty",
 };
 
 function Navbar({ onMenuClick }) {
@@ -34,7 +38,9 @@ function Navbar({ onMenuClick }) {
     // Show Role > Dashboard for root workspace pages like /student, /faculty, /station, /admin
     if (
       segments.length === 1 &&
-      ["student", "faculty", "station", "admin"].includes(segments[0])
+      ["student", "faculty", "station", "admin", "guest", "moderator"].includes(
+        segments[0],
+      )
     ) {
       return [labels[0], "Dashboard"];
     }
@@ -79,6 +85,9 @@ function Navbar({ onMenuClick }) {
         <div className="navbar-profile-copy">
           <strong>{userName}</strong>
           <span>{user?.email}</span>
+          {user?.role === "GUEST" && (
+            <span className="navbar-role-pill">Guest Mode</span>
+          )}
         </div>
         <div className="navbar-avatar">{avatarInitials || "PS"}</div>
       </div>

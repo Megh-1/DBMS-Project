@@ -4,23 +4,25 @@ A full-stack web application for managing College Practice School (PS) programs 
 
 ## Features
 
-- **Multi-Role Authentication**: Students, Faculty, Station Mentors, and Administrators
+- **Multi-Role Authentication**: Students, Faculty, Station Mentors, Administrators, and Moderators
+- **Guest Access**: Browse approved stations and opportunities using "Continue as Guest" without login credentials
 - **Student Portal**: Apply to PS stations, track applications, view allocations and grades
 - **Faculty Portal**: Monitor students, submit evaluations, manage grades
 - **Station Portal**: Post opportunities, review applications, manage allocated students
 - **Admin Portal**: System management, run allocations, generate reports, manage users
+- **Admin Moderator Oversight**: View moderator accounts and all moderator-submitted reports
 - **Modern Frontend**: Dark theme, responsive dashboards, shared design system, and motion-based transitions
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18, Vite, React Router |
-| Backend | Node.js, Express.js |
-| Database | MySQL 8.0 |
-| ORM | Prisma |
-| Auth | JWT, bcrypt |
-| Styling | Vanilla CSS (Custom Design System, Dark Theme) |
+| Layer    | Technology                                     |
+| -------- | ---------------------------------------------- |
+| Frontend | React 18, Vite, React Router                   |
+| Backend  | Node.js, Express.js                            |
+| Database | MySQL 8.0                                      |
+| ORM      | Prisma                                         |
+| Auth     | JWT, bcrypt                                    |
+| Styling  | Vanilla CSS (Custom Design System, Dark Theme) |
 
 ## Prerequisites
 
@@ -39,6 +41,7 @@ docker-compose up -d
 # Run database migrations and seed
 docker exec ps-portal-server npx prisma migrate deploy
 docker exec ps-portal-server npx prisma db seed
+docker exec ps-portal-server npx prisma generate
 
 # Access at http://localhost
 ```
@@ -52,6 +55,7 @@ npm install
 cp .env.example .env  # Edit with your MySQL credentials
 npx prisma migrate dev
 npx prisma db seed
+npx prisma generate
 npm run dev
 
 # Frontend (new terminal)
@@ -103,6 +107,11 @@ Create a **Web Service** from the `server/` directory.
 - **Root Directory**: `server`
 - **Build Command**: `npm install && npx prisma generate && npx prisma migrate deploy`
 - **Start Command**: `npm start`
+
+Notes:
+
+- If schema enums or models are changed, regenerate Prisma Client before starting the server: `npx prisma generate`.
+- If you still see enum mismatch errors, restart running Node/Nodemon processes after generating the client.
 
 Set these environment variables in Render:
 
@@ -157,17 +166,19 @@ Important:
 
 ## Default Credentials
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@college.edu | admin123 |
-| Admin | coordinator@college.edu | admin123 |
-| Faculty | faculty@college.edu | faculty123 |
-| Faculty | faculty2@college.edu | faculty123 |
-| Student | student@college.edu | student123 |
-| Student | student2@college.edu | student123 |
-| Student | student3@college.edu | student123 |
-| Station Mentor | mentor@techcorp.example.com | mentor123 |
-| Station Mentor | mentor@dataforge.example.com | mentor123 |
+| Role           | Email                        | Password              |
+| -------------- | ---------------------------- | --------------------- |
+| Admin          | admin@college.edu            | admin123              |
+| Admin          | coordinator@college.edu      | admin123              |
+| Faculty        | faculty@college.edu          | faculty123            |
+| Faculty        | faculty2@college.edu         | faculty123            |
+| Student        | student@college.edu          | student123            |
+| Student        | student2@college.edu         | student123            |
+| Student        | student3@college.edu         | student123            |
+| Station Mentor | mentor@techcorp.example.com  | mentor123             |
+| Station Mentor | mentor@dataforge.example.com | mentor123             |
+| Moderator      | moderator@college.edu        | moderator123          |
+| Guest          | No login required            | Use Continue as Guest |
 
 ## Production Notes
 
@@ -204,29 +215,31 @@ Important:
 
 ## API Overview
 
-| Endpoint | Description |
-|----------|-------------|
-| POST /api/auth/login | User authentication |
+| Endpoint                        | Description                  |
+| ------------------------------- | ---------------------------- |
+| POST /api/auth/login            | User authentication          |
 | GET /api/students/opportunities | List available opportunities |
-| POST /api/students/applications | Submit application |
-| GET /api/faculty/students | Get assigned students |
-| POST /api/faculty/evaluations | Submit evaluation |
-| POST /api/admin/allocations/run | Run allocation algorithm |
+| POST /api/students/applications | Submit application           |
+| GET /api/faculty/students       | Get assigned students        |
+| POST /api/faculty/evaluations   | Submit evaluation            |
+| POST /api/admin/allocations/run | Run allocation algorithm     |
 
 ## Database Schema
 
 The system uses 18 interconnected tables:
+
 - Users, Students, Faculty, StationMentor, Admin
 - Stations, Opportunities, Applications
 - Allocations, Evaluations, Grades
 - ProgressReports, StationFeedback
-- Notifications, AuditLogs 
+- Notifications, AuditLogs
 - GradingSchemes, CreditRules, AcademicTimelines
-These are the interconncted tables.
+  These are the interconncted tables.
 
 ## Allocation Algorithm
 
 Uses preference-weighted stable matching:
+
 1. Students ranked by CGPA (descending)
 2. Each student matched to highest preference with available slots
 3. CGPA requirements enforced
@@ -243,15 +256,15 @@ The database schema uses the following optimizations:
 
 ## Database Schema Overview
 
-| Table | Purpose |
-|-------|---------|
-| users, students, faculty, admins | Core user roles |
-| stations, opportunities | Internship/PS listings |
-| applications, allocations | Student applications and placements |
-| evaluations, grades | Academic assessment |
-| progress_reports | Weekly student updates |
-| notifications, audit_logs | System tracking |
-| grading_schemes, credit_rules | Academic configuration |
+| Table                            | Purpose                             |
+| -------------------------------- | ----------------------------------- |
+| users, students, faculty, admins | Core user roles                     |
+| stations, opportunities          | Internship/PS listings              |
+| applications, allocations        | Student applications and placements |
+| evaluations, grades              | Academic assessment                 |
+| progress_reports                 | Weekly student updates              |
+| notifications, audit_logs        | System tracking                     |
+| grading_schemes, credit_rules    | Academic configuration              |
 
 ## License
 

@@ -12,14 +12,21 @@ import {
   Calendar,
   BarChart3,
   UserCheck,
+  ShieldAlert,
   LogOut,
 } from "lucide-react";
 
 function Sidebar({ isOpen, onClose }) {
-  const { user, logout } = useAuth();
+  const { user, isGuest, logout, exitGuest } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    if (isGuest) {
+      exitGuest();
+      navigate("/");
+      return;
+    }
+
     logout();
     navigate("/login");
   };
@@ -83,6 +90,38 @@ function Sidebar({ isOpen, onClose }) {
           { path: "/admin/allocations", icon: Users, label: "Allocations" },
           { path: "/admin/grading", icon: Award, label: "Grading" },
           { path: "/admin/reports", icon: BarChart3, label: "Reports" },
+          { path: "/admin/moderators", icon: ShieldAlert, label: "Moderators" },
+        ];
+      case "GUEST":
+        return [
+          { path: "/guest", icon: Home, label: "Dashboard", exact: true },
+          { path: "/guest/stations", icon: Building2, label: "Stations" },
+          {
+            path: "/guest/opportunities",
+            icon: Briefcase,
+            label: "Opportunities",
+          },
+        ];
+      case "MODERATOR":
+        return [
+          {
+            path: "/moderator",
+            icon: Home,
+            label: "Dashboard",
+            exact: true,
+          },
+          {
+            path: "/moderator/stations",
+            icon: Building2,
+            label: "Stations",
+          },
+          { path: "/moderator/faculty", icon: UserCheck, label: "Faculty" },
+          { path: "/moderator/students", icon: Users, label: "Students" },
+          {
+            path: "/moderator/reports",
+            icon: ShieldAlert,
+            label: "Reports",
+          },
         ];
       default:
         return [];
@@ -117,7 +156,7 @@ function Sidebar({ isOpen, onClose }) {
         onClick={handleLogout}
       >
         <LogOut size={16} />
-        <span>Log out</span>
+        <span>{isGuest ? "Exit guest mode" : "Log out"}</span>
       </button>
     </aside>
   );

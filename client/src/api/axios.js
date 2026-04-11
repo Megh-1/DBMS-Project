@@ -13,8 +13,12 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
+    const guestToken = localStorage.getItem("guestToken");
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    } else if (guestToken) {
+      config.headers["X-Guest-Token"] = guestToken;
     }
     return config;
   },
@@ -27,10 +31,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const hasAuthToken = Boolean(localStorage.getItem("token"));
+    const hasGuestToken = Boolean(localStorage.getItem("guestToken"));
+
+    if (error.response?.status === 401 && (hasAuthToken || hasGuestToken)) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      window.location.href = "/login";
+      localStorage.removeItem("guestToken");
+      window.location.href = hasAuthToken ? "/login" : "/";
     }
     return Promise.reject(error);
   },
@@ -111,6 +119,24 @@ export const stationAPI = {
   registerStation: (data) => api.post("/stations/register", data),
 };
 
+// Guest API
+export const guestAPI = {
+  getDashboard: () => api.get("/guest/dashboard"),
+  getStations: (params) => api.get("/guest/stations", { params }),
+  getOpportunities: (params) => api.get("/guest/opportunities", { params }),
+  getOpportunityDetails: (id) => api.get(`/guest/opportunities/${id}`),
+};
+
+// Moderator API
+export const moderatorAPI = {
+  getDashboard: () => api.get("/moderator/dashboard"),
+  getStations: () => api.get("/moderator/stations"),
+  getFaculty: () => api.get("/moderator/faculty"),
+  getStudents: () => api.get("/moderator/students"),
+  getReports: () => api.get("/moderator/reports"),
+  createReport: (data) => api.post("/moderator/reports", data),
+};
+
 // Admin API
 export const adminAPI = {
   getDashboard: () => api.get("/admin/dashboard"),
@@ -158,6 +184,9 @@ export const adminAPI = {
   getUsers: (params) => api.get("/admin/users", { params }),
   updateUserStatus: (id, isActive) =>
     api.patch(`/admin/users/${id}/status`, { isActive }),
+  getModerators: () => api.get("/admin/moderators"),
+  getModeratorReports: (params) =>
+    api.get("/admin/moderator-reports", { params }),
 
   // Audit
   getAuditLogs: (params) => api.get("/admin/audit-logs", { params }),

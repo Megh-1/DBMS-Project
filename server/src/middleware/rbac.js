@@ -4,10 +4,11 @@
  */
 
 const ROLES = {
-    ADMIN: 'ADMIN',
-    FACULTY: 'FACULTY',
-    STUDENT: 'STUDENT',
-    STATION_MENTOR: 'STATION_MENTOR',
+  ADMIN: "ADMIN",
+  FACULTY: "FACULTY",
+  STUDENT: "STUDENT",
+  STATION_MENTOR: "STATION_MENTOR",
+  MODERATOR: "MODERATOR",
 };
 
 /**
@@ -15,21 +16,21 @@ const ROLES = {
  * @param  {...string} allowedRoles - Roles that can access the route
  */
 const authorize = (...allowedRoles) => {
-    return (req, res, next) => {
-        if (!req.user) {
-            return res.status(401).json({ error: 'Authentication required.' });
-        }
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Authentication required." });
+    }
 
-        if (!allowedRoles.includes(req.user.role)) {
-            return res.status(403).json({
-                error: 'Access denied. Insufficient permissions.',
-                requiredRoles: allowedRoles,
-                yourRole: req.user.role,
-            });
-        }
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        error: "Access denied. Insufficient permissions.",
+        requiredRoles: allowedRoles,
+        yourRole: req.user.role,
+      });
+    }
 
-        next();
-    };
+    next();
+  };
 };
 
 /**
@@ -37,28 +38,32 @@ const authorize = (...allowedRoles) => {
  * @param {Function} getOwnerId - Function to extract owner ID from request
  */
 const authorizeOwnerOrAdmin = (getOwnerId) => {
-    return async (req, res, next) => {
-        if (!req.user) {
-            return res.status(401).json({ error: 'Authentication required.' });
-        }
+  return async (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ error: "Authentication required." });
+    }
 
-        // Admin can access any resource
-        if (req.user.role === ROLES.ADMIN) {
-            return next();
-        }
+    // Admin can access any resource
+    if (req.user.role === ROLES.ADMIN) {
+      return next();
+    }
 
-        try {
-            const ownerId = await getOwnerId(req);
+    try {
+      const ownerId = await getOwnerId(req);
 
-            if (ownerId !== req.user.id) {
-                return res.status(403).json({ error: 'Access denied. You can only access your own resources.' });
-            }
+      if (ownerId !== req.user.id) {
+        return res
+          .status(403)
+          .json({
+            error: "Access denied. You can only access your own resources.",
+          });
+      }
 
-            next();
-        } catch (error) {
-            next(error);
-        }
-    };
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
 };
 
 /**
@@ -68,13 +73,15 @@ const isAdmin = authorize(ROLES.ADMIN);
 const isFaculty = authorize(ROLES.FACULTY, ROLES.ADMIN);
 const isStudent = authorize(ROLES.STUDENT);
 const isStationMentor = authorize(ROLES.STATION_MENTOR, ROLES.ADMIN);
+const isModerator = authorize(ROLES.MODERATOR, ROLES.ADMIN);
 
 module.exports = {
-    ROLES,
-    authorize,
-    authorizeOwnerOrAdmin,
-    isAdmin,
-    isFaculty,
-    isStudent,
-    isStationMentor,
+  ROLES,
+  authorize,
+  authorizeOwnerOrAdmin,
+  isAdmin,
+  isFaculty,
+  isStudent,
+  isStationMentor,
+  isModerator,
 };

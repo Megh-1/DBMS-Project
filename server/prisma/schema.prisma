@@ -18,6 +18,21 @@ enum UserRole {
   FACULTY
   STATION_MENTOR
   ADMIN
+  MODERATOR
+}
+
+enum ReportType {
+  STUDENT
+  FACULTY
+  STATION
+  OPPORTUNITY
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
 }
 
 enum StationType {
@@ -87,6 +102,8 @@ model User {
   gradesGiven    Grade[]
   auditLogs      AuditLog[]
   notifications  Notification[]
+  moderatorReports        ModeratorReport[] @relation("ModeratorReportsSubmitted")
+  reviewedModeratorReports ModeratorReport[] @relation("ModeratorReportsReviewed")
 
   @@map("users")
 }
@@ -440,4 +457,22 @@ model CreditRule {
   updatedAt   DateTime        @updatedAt @map("updated_at")
 
   @@map("credit_rules")
+}
+
+model ModeratorReport {
+  id             String       @id @default(uuid())
+  reporterId     String       @map("reporter_id")
+  reportType     ReportType   @map("report_type")
+  targetId       String?      @map("target_id")
+  description    String       @db.Text
+  status         ReportStatus @default(PENDING)
+  reviewedById   String?      @map("reviewed_by_id")
+  resolutionNote String?      @map("resolution_note") @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  reporter   User  @relation("ModeratorReportsSubmitted", fields: [reporterId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("ModeratorReportsReviewed", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@map("moderator_reports")
 }

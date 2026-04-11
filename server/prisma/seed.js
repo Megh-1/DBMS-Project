@@ -10,7 +10,8 @@ const addDays = (date, days) => {
   return nextDate;
 };
 
-const academicYearFor = (date) => `${date.getFullYear()}-${date.getFullYear() + 1}`;
+const academicYearFor = (date) =>
+  `${date.getFullYear()}-${date.getFullYear() + 1}`;
 
 const findOrCreateBy = async (delegate, where, data) => {
   const existing = await delegate.findFirst({ where });
@@ -55,6 +56,25 @@ const upsertDemoAdmin = async ({ email, passwordHash, name }) =>
       admin: {
         create: { name },
       },
+    },
+  });
+
+const upsertDemoModerator = async ({ email, passwordHash }) =>
+  prisma.user.upsert({
+    where: { email },
+    update: {
+      passwordHash,
+      role: "MODERATOR",
+      isActive: true,
+      emailVerified: true,
+    },
+    create: {
+      id: uuidv4(),
+      email,
+      passwordHash,
+      role: "MODERATOR",
+      isActive: true,
+      emailVerified: true,
     },
   });
 
@@ -201,6 +221,13 @@ async function main() {
   });
   console.log("✅ Additional admin user created:", placementAdminUser.email);
 
+  const moderatorPasswordHash = await bcrypt.hash("moderator123", 10);
+  const moderatorUser = await upsertDemoModerator({
+    email: "moderator@college.edu",
+    passwordHash: moderatorPasswordHash,
+  });
+  console.log("✅ Moderator user created:", moderatorUser.email);
+
   // Create Sample Faculty
   const facultyPasswordHash = await bcrypt.hash("faculty123", 10);
   const facultyUser = await upsertDemoFaculty({
@@ -319,7 +346,7 @@ async function main() {
     await findOrCreateBy(
       prisma.gradingScheme,
       { letterGrade: scheme.letterGrade },
-      scheme
+      scheme,
     );
   }
   console.log("✅ Grading schemes created");
@@ -332,11 +359,7 @@ async function main() {
   ];
 
   for (const rule of creditRules) {
-    await findOrCreateBy(
-      prisma.creditRule,
-      { type: rule.type },
-      rule
-    );
+    await findOrCreateBy(prisma.creditRule, { type: rule.type }, rule);
   }
   console.log("✅ Credit rules created");
 
@@ -355,7 +378,7 @@ async function main() {
         startDate: addDays(today, 32),
         endDate: addDays(today, 92),
         isActive: true,
-      }
+      },
     ),
     ps2Active: await findOrCreateBy(
       prisma.academicTimeline,
@@ -370,7 +393,7 @@ async function main() {
         startDate: addDays(today, 42),
         endDate: addDays(today, 150),
         isActive: true,
-      }
+      },
     ),
     summerActive: await findOrCreateBy(
       prisma.academicTimeline,
@@ -385,7 +408,7 @@ async function main() {
         startDate: addDays(today, 49),
         endDate: addDays(today, 119),
         isActive: true,
-      }
+      },
     ),
     archivedPs1: await findOrCreateBy(
       prisma.academicTimeline,
@@ -400,7 +423,7 @@ async function main() {
         startDate: addDays(today, -28),
         endDate: addDays(today, 20),
         isActive: false,
-      }
+      },
     ),
   };
   console.log("✅ Demo academic timelines ensured");
@@ -423,7 +446,7 @@ async function main() {
       contactPhone: "080-12345678",
       isApproved: true,
       approvedById: adminUser.id,
-    }
+    },
   );
 
   const dataForgeStation = await findOrCreateBy(
@@ -441,7 +464,7 @@ async function main() {
       contactPhone: "040-55551234",
       isApproved: true,
       approvedById: adminUser.id,
-    }
+    },
   );
   console.log("✅ Demo stations ensured");
 
@@ -613,10 +636,12 @@ async function main() {
     await findOrCreateBy(
       prisma.opportunity,
       { title: opportunityData.title, stationId: opportunityData.stationId },
-      opportunityData
+      opportunityData,
     );
   }
-  console.log(`✅ Example opportunities ensured: ${exampleOpportunities.length}`);
+  console.log(
+    `✅ Example opportunities ensured: ${exampleOpportunities.length}`,
+  );
 
   // Assign Faculty to Station
   const faculty = await prisma.faculty.findFirst();
@@ -648,6 +673,7 @@ async function main() {
   console.log("   Student: student3@college.edu / student123");
   console.log("   Mentor: mentor@techcorp.example.com / mentor123");
   console.log("   Mentor: mentor@dataforge.example.com / mentor123");
+  console.log("   Moderator: moderator@college.edu / moderator123");
 }
 
 main()

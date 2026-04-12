@@ -11,6 +11,7 @@ A full-stack web application for managing College Practice School (PS) programs 
 - **Station Portal**: Post opportunities, review applications, manage allocated students
 - **Admin Portal**: System management, run allocations, generate reports, manage users
 - **Admin Moderator Oversight**: View moderator accounts and all moderator-submitted reports
+- **Role-Aware AI Assistant**: Gemini-powered bottom-right assistant for Student, Faculty, Station Mentor, and Admin users
 - **Modern Frontend**: Dark theme, responsive dashboards, shared design system, and motion-based transitions
 
 ## Tech Stack
@@ -122,6 +123,8 @@ JWT_EXPIRES_IN=7d
 PORT=5000
 NODE_ENV=production
 CLIENT_URL=https://your-frontend-url.onrender.com
+GEMINI_API_KEY=your_google_ai_api_key
+GEMINI_MODEL=gemini-3-flash-preview
 MAX_FILE_SIZE=5242880
 UPLOAD_DIR=uploads
 ```
@@ -180,6 +183,8 @@ Important:
 | Moderator      | moderator@college.edu        | moderator123          |
 | Guest          | No login required            | Use Continue as Guest |
 
+Note: The AI assistant is intentionally disabled for `Guest` and `Moderator` roles.
+
 ## Production Notes
 
 - The current client expects the API at `/api`.
@@ -223,6 +228,7 @@ Important:
 | GET /api/faculty/students       | Get assigned students        |
 | POST /api/faculty/evaluations   | Submit evaluation            |
 | POST /api/admin/allocations/run | Run allocation algorithm     |
+| POST /api/assistant/chat        | Role-aware AI assistant chat |
 
 ## Database Schema
 

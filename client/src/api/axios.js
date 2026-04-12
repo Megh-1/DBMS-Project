@@ -137,6 +137,10 @@ export const moderatorAPI = {
   createReport: (data) => api.post("/moderator/reports", data),
 };
 
+export const assistantAPI = {
+  chat: (data) => api.post("/assistant/chat", data),
+};
+
 // Admin API
 export const adminAPI = {
   getDashboard: () => api.get("/admin/dashboard"),

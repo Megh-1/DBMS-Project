@@ -4,10 +4,19 @@ import { AnimatePresence } from "motion/react";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import { AnimatedPage } from "../ui/Motion";
+import AIAssistantWidget from "../common/AIAssistantWidget";
+import { useAuth } from "../../context/AuthContext";
 
 function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const { user, isGuest } = useAuth();
+  const canUseAssistant = [
+    "STUDENT",
+    "FACULTY",
+    "STATION_MENTOR",
+    "ADMIN",
+  ].includes(user?.role);
 
   return (
     <div className="app-layout">
@@ -26,6 +35,7 @@ function Layout() {
           </AnimatePresence>
         </div>
       </main>
+      {canUseAssistant && !isGuest && <AIAssistantWidget />}
     </div>
   );
 }

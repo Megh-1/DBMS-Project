@@ -11,6 +11,7 @@ const stationRoutes = require("./routes/station.routes");
 const adminRoutes = require("./routes/admin.routes");
 const guestRoutes = require("./routes/guest.routes");
 const moderatorRoutes = require("./routes/moderator.routes");
+const assistantRoutes = require("./routes/assistant.routes");
 
 // Import middleware
 const { errorHandler } = require("./middleware/errorHandler");
@@ -52,6 +53,7 @@ app.use("/api/stations", stationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/guest", guestRoutes);
 app.use("/api/moderator", moderatorRoutes);
+app.use("/api/assistant", assistantRoutes);
 
 // 404 handler
 app.use((req, res) => {

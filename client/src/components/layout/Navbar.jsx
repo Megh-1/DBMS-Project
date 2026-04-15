@@ -22,7 +22,6 @@ const segmentLabels = {
   evaluations: "Evaluations",
   students: "Students",
   grading: "Grading",
-  faculty: "Faculty",
 };
 
 function Navbar({ onMenuClick }) {

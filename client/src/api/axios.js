@@ -107,9 +107,12 @@ export const stationAPI = {
     api.put(`/stations/opportunities/${id}`, data),
   deleteOpportunity: (id) => api.delete(`/stations/opportunities/${id}`),
   getApplications: () => api.get("/stations/applications"),
+  getApplicationDetails: (id) => api.get(`/stations/applications/${id}`),
   updateApplicationStatus: (id, status) =>
     api.patch(`/stations/applications/${id}/status`, { status }),
   getAllocatedStudents: () => api.get("/stations/students"),
+  getStudentDetails: (allocationId) =>
+    api.get(`/stations/students/${allocationId}`),
   submitFeedback: (data) => api.post("/stations/feedback", data),
   confirmAttendance: (allocationId) =>
     api.patch(`/stations/feedback/${allocationId}/attendance`),

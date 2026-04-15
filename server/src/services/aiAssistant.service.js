@@ -1,4 +1,6 @@
 const prisma = require("../config/database");
+const fs = require("fs/promises");
+const { toAbsoluteResumePath } = require("../utils/resumeParser");
 
 const MAX_ITEMS = 6;
 
@@ -33,6 +35,7 @@ const getStudentContext = async (userId, query) => {
       department: true,
       branch: true,
       address: true,
+      resumeUrl: true,
     },
   });
 
@@ -83,9 +86,38 @@ const getStudentContext = async (userId, query) => {
 
   return {
     role: "STUDENT",
-    profile: student,
+    profile: {
+      ...student,
+      hasResume: Boolean(student?.resumeUrl),
+      resumeLink: student?.resumeUrl ? `/api${student.resumeUrl}` : null,
+    },
     opportunities: relevant,
   };
+};
+
+const buildResumeInlinePart = async (resumeUrl) => {
+  try {
+    const absolutePath = toAbsoluteResumePath(resumeUrl);
+    if (!absolutePath || !absolutePath.toLowerCase().endsWith(".pdf")) {
+      return null;
+    }
+
+    const buffer = await fs.readFile(absolutePath);
+
+    // Keep payload bounded; files larger than 4 MB are skipped.
+    if (buffer.length > 4 * 1024 * 1024) {
+      return null;
+    }
+
+    return {
+      inline_data: {
+        mime_type: "application/pdf",
+        data: buffer.toString("base64"),
+      },
+    };
+  } catch {
+    return null;
+  }
 };
 
 const getFacultyContext = async (userId, query) => {
@@ -284,6 +316,8 @@ const buildPrompt = ({ roleContext, message }) => {
     "You are AI Assistant for PS Portal.",
     "Give concise and practical suggestions based on the provided portal data context only.",
     "If asked for filters by skill or city, suggest matching opportunities/stations from context.",
+    "If a resume PDF is attached, use it as additional context.",
+    "When hasResume is true, do not ask the user to re-provide skills as a prerequisite.",
     "If data is missing, say what exact data is missing and suggest next query.",
     "Do not fabricate stations/opportunities/users that are not in context.",
   ].join(" ");
@@ -291,7 +325,7 @@ const buildPrompt = ({ roleContext, message }) => {
   return `${systemInstruction}\n\nROLE_CONTEXT:\n${JSON.stringify(roleContext, null, 2)}\n\nUSER_MESSAGE:\n${message}`;
 };
 
-const callGemini = async (promptText) => {
+const callGemini = async (promptText, resumeInlinePart = null) => {
   const apiKey = process.env.GEMINI_API_KEY;
   const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
 
@@ -315,7 +349,9 @@ const callGemini = async (promptText) => {
       contents: [
         {
           role: "user",
-          parts: [{ text: promptText }],
+          parts: resumeInlinePart
+            ? [{ text: promptText }, resumeInlinePart]
+            : [{ text: promptText }],
         },
       ],
     }),
@@ -340,7 +376,12 @@ const callGemini = async (promptText) => {
 const getAssistantReply = async ({ user, message }) => {
   const roleContext = await getRoleContext(user, message);
   const prompt = buildPrompt({ roleContext, message });
-  const reply = await callGemini(prompt);
+  const resumeInlinePart =
+    user.role === "STUDENT"
+      ? await buildResumeInlinePart(roleContext?.profile?.resumeUrl)
+      : null;
+
+  const reply = await callGemini(prompt, resumeInlinePart);
 
   return {
     reply,

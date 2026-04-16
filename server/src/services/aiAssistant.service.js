@@ -325,6 +325,20 @@ const buildPrompt = ({ roleContext, message }) => {
   return `${systemInstruction}\n\nROLE_CONTEXT:\n${JSON.stringify(roleContext, null, 2)}\n\nUSER_MESSAGE:\n${message}`;
 };
 
+const parseGeminiCandidate = (data) => {
+  const candidate = data?.candidates?.[0];
+  const replyText =
+    candidate?.content?.parts
+      ?.map((part) => part.text)
+      .join("\n")
+      .trim() || "";
+
+  return {
+    replyText,
+    finishReason: candidate?.finishReason || null,
+  };
+};
+
 const callGemini = async (promptText, resumeInlinePart = null) => {
   const apiKey = process.env.GEMINI_API_KEY;
   const model = process.env.GEMINI_MODEL || "gemini-1.5-flash";
@@ -344,7 +358,7 @@ const callGemini = async (promptText, resumeInlinePart = null) => {
       generationConfig: {
         temperature: 0.4,
         topP: 0.9,
-        maxOutputTokens: 700,
+        maxOutputTokens: 1200,
       },
       contents: [
         {
@@ -365,12 +379,7 @@ const callGemini = async (promptText, resumeInlinePart = null) => {
   }
 
   const data = await response.json();
-  return (
-    data?.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text)
-      .join("\n")
-      .trim() || "I could not generate a response for that request."
-  );
+  return parseGeminiCandidate(data);
 };
 
 const getAssistantReply = async ({ user, message }) => {
@@ -381,7 +390,23 @@ const getAssistantReply = async ({ user, message }) => {
       ? await buildResumeInlinePart(roleContext?.profile?.resumeUrl)
       : null;
 
-  const reply = await callGemini(prompt, resumeInlinePart);
+  const firstPass = await callGemini(prompt, resumeInlinePart);
+  let reply = firstPass.replyText;
+
+  // Auto-continue once when model truncates at token limit.
+  if (firstPass.finishReason === "MAX_TOKENS") {
+    const continuationPrompt = `${prompt}\n\nYour previous response was truncated. Continue exactly from where you stopped. Do not repeat previous points.`;
+    const secondPass = await callGemini(continuationPrompt, resumeInlinePart);
+    const continuation = secondPass.replyText;
+
+    if (continuation) {
+      reply = `${reply}\n${continuation}`.trim();
+    }
+  }
+
+  if (!reply) {
+    reply = "I could not generate a response for that request.";
+  }
 
   return {
     reply,
